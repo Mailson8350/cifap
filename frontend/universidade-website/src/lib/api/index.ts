@@ -1,0 +1,16 @@
+export * from './api';
+export * from './authService';
+export * from './newsService';
+export * from './eventService';
+export { courseService } from './courseService';
+export { applicationService } from './applicationService';
+export { testimonialService } from './testimonialService';
+export { galleryService } from './galleryService';
+export { userService } from './userService';
+export { institutionalInfoService } from './institutionalInfoService';
+export { contactService } from './contactService';
+export { emailService } from './emailService'; 
+export { themeService } from './themeService';
+export { institutionService } from './institutionService';
+export { tenantService } from './tenantService';
+export { settingsService } from './settingsService';
