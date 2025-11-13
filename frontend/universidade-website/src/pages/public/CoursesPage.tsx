@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { courseService, Course } from '../../lib/api/courseService';
-import { BookOpen, Clock, Users, Award, Search, Filter, GraduationCap, Building, Code, Calculator } from 'lucide-react';
+import { BookOpen, Clock, Users, Award, Search, Filter, GraduationCap, Building, Code, Calculator, Paperclip, FileText, Download } from 'lucide-react';
 
 const CoursesPage = () => {
   const { id } = useParams();
@@ -322,6 +322,14 @@ const CourseDetailPage = () => {
     fetchCourse();
   }, [id]);
 
+  const formatDocSize = (bytes?: number | null) => {
+    if (bytes === undefined || bytes === null) return '';
+    if (bytes === 0) return '0 B';
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), sizes.length - 1);
+    return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${sizes[i]}`;
+  };
+
   const getCourseIcon = (courseName: string) => {
     const name = courseName.toLowerCase();
     if (name.includes('informática') || name.includes('informatica')) return <Code className="w-12 h-12" />;
@@ -407,6 +415,42 @@ const CourseDetailPage = () => {
                   </p>
                 </div>
               </div>
+
+              {course.documentos && course.documentos.length > 0 && (
+                <div className="bg-white rounded-lg shadow-md p-8 mb-8">
+                  <h2 className="text-2xl font-bold mb-6 border-b pb-3 text-gray-900 flex items-center gap-2">
+                    <Paperclip className="w-5 h-5 text-gray-500" />
+                    Documentos e Informações do Curso
+                  </h2>
+                  <ul className="space-y-4">
+                    {course.documentos.map((doc) => (
+                      <li key={doc.id} className="flex items-center justify-between gap-4 flex-wrap border border-gray-100 rounded-lg px-4 py-3 hover:bg-gray-50 transition">
+                        <div className="flex items-center gap-3">
+                          <FileText className="w-5 h-5 text-blue-500" />
+                          <div>
+                            <p className="font-semibold text-gray-800">
+                              {doc.titulo || doc.original_name}
+                            </p>
+                            <p className="text-sm text-gray-500">
+                              {formatDocSize(doc.tamanho)}
+                              {doc.criado_em ? ` • Atualizado em ${new Date(doc.criado_em).toLocaleDateString('pt-PT')}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <a
+                          href={doc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-800"
+                        >
+                          <Download className="w-4 h-4" />
+                          Download
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Objetivos do Curso */}
               <div className="bg-white rounded-lg shadow-md p-8 mb-8">

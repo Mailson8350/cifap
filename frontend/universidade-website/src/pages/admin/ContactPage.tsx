@@ -13,7 +13,8 @@ import {
   RefreshCw,
   Filter,
   Download,
-  MoreVertical
+  MoreVertical,
+  PhoneCall
 } from 'lucide-react';
 import { contactService, ContactMessage } from '../../lib/api/contactService';
 import { emailService, EmailResponse } from '../../lib/api/emailService';
@@ -62,6 +63,22 @@ const ContactPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleWhatsApp = (message: ContactMessage) => {
+    const rawPhone = message.phone || '';
+    const sanitized = rawPhone.replace(/\D/g, '');
+
+    if (!sanitized) {
+      alert('Este contacto não forneceu um número de telefone/WhatsApp válido.');
+      return;
+    }
+
+    const greeting = `Olá ${message.name.trim() || 'tudo bem'}, recebemos a sua mensagem sobre "${message.subject}". Podemos ajudar?`;
+    const encodedMessage = encodeURIComponent(greeting);
+    const whatsappUrl = `https://wa.me/${sanitized}?text=${encodedMessage}`;
+
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleDeleteMessage = async (id: number) => {
@@ -702,7 +719,12 @@ const ContactPage = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-gray-900">{message.email}</span>
+                      <div className="flex flex-col text-sm text-gray-900">
+                        <span>{message.email}</span>
+                        {message.phone && (
+                          <span className="text-xs text-gray-500 mt-1">{message.phone}</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-sm text-gray-900 truncate max-w-xs block">
@@ -746,6 +768,15 @@ const ContactPage = () => {
                           </button>
                         )}
                         
+                        <button
+                          onClick={() => handleWhatsApp(message)}
+                          disabled={!message.phone}
+                          className="text-green-500 hover:text-green-700 p-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                          title={message.phone ? 'Responder por WhatsApp' : 'Número de WhatsApp não informado'}
+                        >
+                          <PhoneCall className="w-4 h-4" />
+                        </button>
+
                         {message.status !== 'arquivado' && (
                           <button
                             onClick={() => handleStatusChange(message.id, 'arquivado')}
@@ -823,6 +854,13 @@ const ContactPage = () => {
                   <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">{selectedMessage.email}</p>
                 </div>
               </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Telefone / WhatsApp</label>
+                <p className="text-sm text-gray-900 bg-gray-50 p-2 rounded">
+                  {selectedMessage.phone || 'Não fornecido'}
+                </p>
+              </div>
               
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Assunto</label>
@@ -893,6 +931,13 @@ const ContactPage = () => {
                   className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
                 >
                   Fechar
+                </button>
+                <button
+                  onClick={() => handleWhatsApp(selectedMessage)}
+                  disabled={!selectedMessage.phone}
+                  className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Contatar via WhatsApp
                 </button>
                 <button
                   onClick={() => {

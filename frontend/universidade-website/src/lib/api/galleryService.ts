@@ -154,3 +154,8 @@ export const galleryService = {
     }
   }
 }; 
+
+export async function uploadAnyImage(file: File): Promise<string | null> {
+  const result = await galleryService.uploadImage(file);
+  return result?.url ?? null;
+}

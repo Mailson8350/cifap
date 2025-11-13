@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { courseService, Course } from '../../lib/api/courseService';
+import { courseService, Course, CourseDocument } from '../../lib/api/courseService';
 import { 
   Plus, 
   Search, 
@@ -15,8 +15,20 @@ import {
   XCircle,
   BarChart3,
   Calendar,
-  MapPin
+  MapPin,
+  Paperclip,
+  Download,
+  FileText,
+  UploadCloud
 } from 'lucide-react';
+
+const formatBytes = (bytes?: number | null) => {
+  if (bytes === undefined || bytes === null) return '';
+  if (bytes === 0) return '0 B';
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), sizes.length - 1);
+  return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${sizes[i]}`;
+};
 
 const CoursesListPage = () => {
   const navigate = useNavigate();
@@ -546,12 +558,18 @@ const CoursesListPage = () => {
   );
 };
 
+const CUSTOM_AREA_VALUE = '__custom_area__';
+
 const CourseFormPage = () => {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [courseId, setCourseId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [existingDocuments, setExistingDocuments] = useState<CourseDocument[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [uploadingDocuments, setUploadingDocuments] = useState(false);
+  const [documentError, setDocumentError] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
     nome: '',
@@ -563,6 +581,8 @@ const CourseFormPage = () => {
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [areas, setAreas] = useState<string[]>([]);
+  const [areaSelection, setAreaSelection] = useState<string>('');
+  const [customArea, setCustomArea] = useState<string>('');
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -588,7 +608,9 @@ const CourseFormPage = () => {
           areasSet.add(course.area.trim());
         }
       });
-      setAreas(Array.from(areasSet));
+      const normalizedAreas = Array.from(areasSet);
+      setAreas(normalizedAreas);
+      updateAreaSelection(formData.area || '', normalizedAreas);
     } catch (error) {
       console.error('Erro ao carregar áreas:', error);
       setAreas([]);
@@ -607,6 +629,8 @@ const CourseFormPage = () => {
           duracao: course.duracao || '',
           status: course.status
         });
+        setExistingDocuments(course.documentos ?? []);
+        updateAreaSelection(course.area || '');
       }
     } catch (error) {
       console.error('Erro ao carregar detalhes do curso:', error);
@@ -630,6 +654,100 @@ const CourseFormPage = () => {
         ...prev,
         [name]: ''
       }));
+    }
+  };
+
+  const updateAreaSelection = (areaValue: string, availableAreas: string[] = areas) => {
+    if (areaValue && availableAreas.includes(areaValue)) {
+      if (areaSelection !== areaValue) {
+        setAreaSelection(areaValue);
+      }
+      if (customArea) {
+        setCustomArea('');
+      }
+    } else if (areaValue) {
+      if (areaSelection !== CUSTOM_AREA_VALUE) {
+        setAreaSelection(CUSTOM_AREA_VALUE);
+      }
+      if (customArea !== areaValue) {
+        setCustomArea(areaValue);
+      }
+    } else {
+      if (areaSelection !== '') {
+        setAreaSelection('');
+      }
+      if (customArea) {
+        setCustomArea('');
+      }
+    }
+  };
+
+  const handleAreaSelectionChange = (value: string) => {
+    if (value === CUSTOM_AREA_VALUE) {
+      setAreaSelection(CUSTOM_AREA_VALUE);
+      setFormData(prev => ({ ...prev, area: customArea }));
+    } else {
+      setAreaSelection(value);
+      setCustomArea('');
+      setFormData(prev => ({ ...prev, area: value }));
+    }
+    if (errors.area) {
+      setErrors(prev => ({ ...prev, area: '' }));
+    }
+  };
+
+  const handleFileSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    if (!files.length) {
+      return;
+    }
+    setPendingFiles(prev => [...prev, ...files]);
+    setDocumentError(null);
+    event.target.value = '';
+  };
+
+  const removePendingFile = (index: number) => {
+    setPendingFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDeleteDocument = async (documentId: number) => {
+    if (!courseId) {
+      return;
+    }
+
+    if (!window.confirm('Tem certeza que deseja remover este documento?')) {
+      return;
+    }
+
+    try {
+      await courseService.deleteCourseDocument(courseId, documentId);
+      setExistingDocuments(prev => prev.filter(doc => doc.id !== documentId));
+    } catch (error) {
+      console.error('Erro ao remover documento:', error);
+      alert('Erro ao remover documento. Tente novamente.');
+    }
+  };
+
+  const uploadPendingDocuments = async (targetCourseId: number) => {
+    if (pendingFiles.length === 0) {
+      return;
+    }
+
+    setUploadingDocuments(true);
+    try {
+      const uploaded: CourseDocument[] = [];
+      for (const file of pendingFiles) {
+        const uploadedDoc = await courseService.uploadCourseDocument(targetCourseId, file);
+        uploaded.push(uploadedDoc);
+      }
+      setExistingDocuments(prev => [...uploaded, ...prev]);
+      setPendingFiles([]);
+    } catch (error) {
+      console.error('Erro ao enviar documentos do curso:', error);
+      setDocumentError('Falha ao enviar documentos. Tente novamente.');
+      throw new Error('UPLOAD_FAILED');
+    } finally {
+      setUploadingDocuments(false);
     }
   };
 
@@ -666,22 +784,44 @@ const CourseFormPage = () => {
     if (!validateForm()) {
       return;
     }
+
+    setDocumentError(null);
+    let savedCourseId = courseId;
     
     try {
       setSaving(true);
       
       if (isEditing && courseId) {
-        await courseService.updateCourse(courseId, formData);
-        alert('Curso atualizado com sucesso!');
+        const updatedCourse = await courseService.updateCourse(courseId, formData);
+        savedCourseId = updatedCourse?.id ?? courseId;
       } else {
-        await courseService.createCourse(formData);
-        alert('Curso criado com sucesso!');
+        const createdCourse = await courseService.createCourse(formData);
+        if (createdCourse?.id) {
+          savedCourseId = createdCourse.id;
+          setCourseId(createdCourse.id);
+        }
+      }
+
+      if (!savedCourseId) {
+        throw new Error('COURSE_SAVE_FAILED');
+      }
+
+      if (pendingFiles.length > 0) {
+        await uploadPendingDocuments(savedCourseId);
       }
       
+      alert(isEditing ? 'Curso atualizado com sucesso!' : 'Curso criado com sucesso!');
       navigate('/admin/cursos');
-    } catch (error) {
-      console.error('Erro ao salvar curso:', error);
-      alert('Ocorreu um erro ao salvar o curso. Por favor, tente novamente.');
+    } catch (error: any) {
+      if (error?.message === 'UPLOAD_FAILED') {
+        alert('Curso salvo, mas ocorreu um erro ao enviar alguns documentos. Você pode tentar novamente na edição do curso.');
+        if (!isEditing && savedCourseId) {
+          navigate(`/admin/cursos/edit/${savedCourseId}`);
+        }
+      } else {
+        console.error('Erro ao salvar curso:', error);
+        alert('Ocorreu um erro ao salvar o curso. Por favor, tente novamente.');
+      }
     } finally {
       setSaving(false);
     }
@@ -762,8 +902,8 @@ const CourseFormPage = () => {
               <select
                 id="area"
                 name="area"
-                value={formData.area}
-                onChange={handleInputChange}
+                value={areaSelection}
+                onChange={(e) => handleAreaSelectionChange(e.target.value)}
                 className={`w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 ${
                   errors.area ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
                 }`}
@@ -772,14 +912,18 @@ const CourseFormPage = () => {
                 {areas.map((area) => (
                   <option key={area} value={area}>{area}</option>
                 ))}
-                <option value="outra">Outra (especificar)</option>
+                <option value={CUSTOM_AREA_VALUE}>Outra (especificar)</option>
               </select>
-              {formData.area === 'outra' && (
+              {areaSelection === CUSTOM_AREA_VALUE && (
                 <input
                   type="text"
-                  name="area"
-                  value={formData.area === 'outra' ? '' : (formData.area || '')}
-                  onChange={handleInputChange}
+                  name="customArea"
+                  value={customArea}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setCustomArea(value);
+                    setFormData(prev => ({ ...prev, area: value }));
+                  }}
                   placeholder="Digite a área"
                   className="w-full p-3 border border-gray-300 rounded-lg mt-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
@@ -863,6 +1007,140 @@ const CourseFormPage = () => {
                   {(formData.descricao || '').length}/1000 caracteres
                 </p>
               </div>
+            </div>
+
+            {/* Documentos e Informações do Curso */}
+            <div className="lg:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                <Paperclip className="w-4 h-4 text-gray-500" />
+                Documentos e Informações do Curso
+              </label>
+              <p className="text-sm text-gray-500">
+                Anexe documentos com informações adicionais sobre o curso (planos de estudo, brochuras, matrizes curriculares, entre outros). Suporta PDF, DOC, PPT, planilhas ou imagens. Tamanho máximo de 16&nbsp;MB por arquivo.
+              </p>
+              <div className="mt-3 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                <label
+                  className={`flex items-center justify-center px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer transition ${
+                    uploadingDocuments || saving
+                      ? 'border-gray-300 text-gray-400 cursor-not-allowed'
+                      : 'border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-600'
+                  }`}
+                >
+                  <UploadCloud className="w-4 h-4 mr-2" />
+                  {uploadingDocuments ? 'Aguarde...' : 'Selecionar ficheiros'}
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.zip,.rar,.png,.jpg,.jpeg,.gif,.webp"
+                    className="hidden"
+                    onChange={handleFileSelection}
+                    disabled={uploadingDocuments || saving}
+                  />
+                </label>
+                {pendingFiles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPendingFiles([])}
+                    className="text-sm text-gray-600 hover:text-gray-800"
+                  >
+                    Limpar seleção ({pendingFiles.length})
+                  </button>
+                )}
+              </div>
+
+              {documentError && (
+                <p className="mt-2 text-sm text-red-600 flex items-center gap-2">
+                  <XCircle className="w-4 h-4" />
+                  {documentError}
+                </p>
+              )}
+
+              {pendingFiles.length > 0 && (
+                <div className="mt-4 bg-blue-50 border border-blue-100 rounded-lg p-4">
+                  <h4 className="text-sm font-semibold text-blue-800 flex items-center gap-2">
+                    <Paperclip className="w-4 h-4" />
+                    Documentos/Informações a enviar ({pendingFiles.length})
+                  </h4>
+                  <ul className="mt-3 space-y-2">
+                    {pendingFiles.map((file, index) => (
+                      <li
+                        key={`${file.name}-${index}`}
+                        className="flex items-center justify-between bg-white rounded-md px-3 py-2 shadow-sm text-sm text-blue-900"
+                      >
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-blue-500" />
+                          <div>
+                            <p className="font-medium">{file.name}</p>
+                            <p className="text-xs text-gray-500">{formatBytes(file.size)}</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removePendingFile(index)}
+                          className="text-red-600 hover:text-red-800 text-xs"
+                        >
+                          Remover
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {uploadingDocuments && (
+                    <p className="mt-3 text-xs text-blue-700 flex items-center gap-2">
+                      <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></span>
+                      Enviando documentos...
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {existingDocuments.length > 0 && (
+                <div className="mt-4 bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-gray-600" />
+                    Documentos/Informações anexados ({existingDocuments.length})
+                  </h4>
+                  <ul className="mt-3 space-y-2">
+                    {existingDocuments.map((doc) => (
+                      <li
+                        key={doc.id}
+                        className="flex items-center justify-between bg-white rounded-md px-3 py-2 shadow-sm text-sm text-gray-800"
+                      >
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-gray-500" />
+                          <div>
+                            <p className="font-medium">
+                              {doc.titulo || doc.original_name}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {formatBytes(doc.tamanho)}
+                              {doc.criado_em ? ` • ${new Date(doc.criado_em).toLocaleDateString('pt-PT')}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={doc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-xs"
+                          >
+                            <Download className="w-4 h-4" />
+                            Download
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteDocument(doc.id)}
+                            className="text-red-600 hover:text-red-800"
+                            disabled={uploadingDocuments || saving}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1112,6 +1390,47 @@ const CourseViewPage = () => {
             <p><span className="font-medium">Tipo:</span> Curso Técnico</p>
           </div>
         </div>
+      </div>
+
+      {/* Documentos do Curso */}
+      <div className="bg-white rounded-lg shadow-md p-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+          <Paperclip className="w-5 h-5 mr-2" />
+          Documentos do Curso
+        </h3>
+        {course.documentos && course.documentos.length > 0 ? (
+          <ul className="divide-y divide-gray-200">
+            {course.documentos.map((doc) => (
+              <li key={doc.id} className="py-3 flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-3">
+                  <FileText className="w-5 h-5 text-gray-500" />
+                  <div>
+                    <p className="font-medium text-gray-800">
+                      {doc.titulo || doc.original_name}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {formatBytes(doc.tamanho)}
+                      {doc.criado_em ? ` • ${new Date(doc.criado_em).toLocaleDateString('pt-PT')}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={doc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
+                >
+                  <Download className="w-4 h-4" />
+                  Download
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-gray-500">
+            Nenhum documento anexado a este curso no momento.
+          </p>
+        )}
       </div>
 
       {/* Ações */}

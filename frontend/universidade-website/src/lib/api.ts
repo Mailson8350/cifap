@@ -514,19 +514,21 @@ export const contactService = {
     const backendData = {
       nome: messageData.name,
       email: messageData.email,
+      telefone: messageData.phone,
       assunto: messageData.subject,
       mensagem: messageData.message
     };
-    const response = await api.post('/contatos', backendData);
+    const response = await api.post('/api/contatos', backendData);
     return response.data;
   },
   getContactMessages: async () => {
-    const response = await api.get('/contatos');
+    const response = await api.get('/api/contatos');
     // Converter o formato dos dados para corresponder ao frontend
     return response.data.map((contact: any) => ({
       id: contact.id,
       name: contact.nome,
       email: contact.email,
+      phone: contact.telefone,
       subject: contact.assunto,
       message: contact.mensagem,
       created_at: contact.data_envio,
@@ -534,7 +536,7 @@ export const contactService = {
     }));
   },
   getContactMessage: async (id: number) => {
-    const response = await api.get(`/contatos/${id}`);
+    const response = await api.get(`/api/contatos/${id}`);
     const contact = response.data;
     // Converter o formato dos dados para corresponder ao frontend
     return {
@@ -548,7 +550,7 @@ export const contactService = {
     };
   },
   deleteContactMessage: async (id: number) => {
-    const response = await api.delete(`/contatos/${id}`);
+    const response = await api.delete(`/api/contatos/${id}`);
     return response.data;
   },
 };

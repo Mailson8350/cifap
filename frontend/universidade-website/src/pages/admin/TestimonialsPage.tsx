@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { testimonialService, Testimonial } from '../../lib/api/testimonialService';
-import { Plus, Edit, Trash2, Eye, EyeOff, Star } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, EyeOff, Star, UploadCloud } from 'lucide-react';
+import { uploadAnyImage } from '../../lib/api/galleryService';
+import { resolveMediaUrl } from '../../lib/utils';
 
 const TestimonialsPage: React.FC = () => {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -15,6 +17,7 @@ const TestimonialsPage: React.FC = () => {
     avaliacao: 5,
     publicado: false
   });
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
     fetchTestimonials();
@@ -180,7 +183,7 @@ const TestimonialsPage: React.FC = () => {
                       <div className="flex items-center">
                         {testimonial.imagem_url ? (
                           <img
-                            src={testimonial.imagem_url}
+                            src={resolveMediaUrl(testimonial.imagem_url) || testimonial.imagem_url}
                             alt={testimonial.nome}
                             className="w-10 h-10 rounded-full object-cover mr-3"
                             onError={(e) => {
@@ -340,15 +343,68 @@ const TestimonialsPage: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  URL da Imagem (opcional)
+                  Foto do autor (opcional)
                 </label>
-                <input
-                  type="url"
-                  value={formData.imagem_url}
-                  onChange={(e) => setFormData({ ...formData, imagem_url: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="https://exemplo.com/imagem.jpg"
-                />
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs text-gray-500 mb-1">Enviar ficheiro</label>
+                    <div className="flex items-center gap-3">
+                      <label className={`inline-flex items-center px-4 py-2 border rounded-md cursor-pointer ${uploadingImage ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-50'}`}>
+                        <UploadCloud className="w-4 h-4 mr-2" />
+                        {uploadingImage ? 'Enviando...' : 'Escolher imagem'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const input = e.target as HTMLInputElement;
+                            const file = input.files?.[0];
+                            if (!file) return;
+                            try {
+                              setUploadingImage(true);
+                              const url = await uploadAnyImage(file);
+                              if (url) {
+                                setFormData(prev => ({ ...prev, imagem_url: url }));
+                              } else {
+                                alert('Falha ao enviar a imagem. Tente novamente.');
+                              }
+                            } catch (err: any) {
+                              alert(err?.message || 'Erro ao enviar a imagem');
+                            } finally {
+                              setUploadingImage(false);
+                              input.value = '';
+                            }
+                          }}
+                          disabled={uploadingImage}
+                        />
+                      </label>
+                      {formData.imagem_url && (
+                        <button type="button" onClick={() => setFormData({ ...formData, imagem_url: '' })} className="text-sm text-gray-600 hover:text-gray-800">
+                          Limpar
+                        </button>
+                      )}
+                    </div>
+                    {formData.imagem_url && (
+                      <div className="mt-3">
+                        <img
+                          src={resolveMediaUrl(formData.imagem_url) || formData.imagem_url}
+                          alt="Pré-visualização"
+                          className="h-20 rounded border object-cover"
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-500 mb-1">Ou informar URL</label>
+                    <input
+                      type="url"
+                      value={formData.imagem_url}
+                      onChange={(e) => setFormData({ ...formData, imagem_url: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="https://exemplo.com/imagem.jpg"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

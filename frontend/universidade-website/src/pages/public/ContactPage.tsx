@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle, AlertCircle, Users, Building, GraduationCap } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, Send, CheckCircle, AlertCircle, Users, Building, GraduationCap, UserCircle2, PhoneCall } from 'lucide-react';
 import { contactService } from '../../lib/api';
 import { institutionalInfoService } from '../../lib/api/institutionalInfoService';
 import dsImage from '../../assets/ds.jpg';
@@ -8,6 +8,7 @@ import sdfsImage from '../../assets/sdfs.jpg';
 interface ContactForm {
   name: string;
   email: string;
+  phone: string;
   subject: string;
   message: string;
 }
@@ -16,6 +17,7 @@ const ContactPage = () => {
   const [formData, setFormData] = useState<ContactForm>({
     name: '',
     email: '',
+    phone: '',
     subject: '',
     message: ''
   });
@@ -55,6 +57,7 @@ const ContactPage = () => {
       setFormData({
         name: '',
         email: '',
+        phone: '',
         subject: '',
         message: ''
       });
@@ -92,6 +95,8 @@ const ContactPage = () => {
       color: 'text-orange-600'
     }
   ];
+
+  const supportContacts = institutionalInfo?.support_contacts || [];
 
   const subjects = [
     'Informações sobre Cursos',
@@ -161,6 +166,59 @@ const ContactPage = () => {
             </div>
           </div>
         </div>
+        {supportContacts.length > 0 && (
+          <div className="container mx-auto px-4 mt-12">
+            <div className="bg-white rounded-lg shadow-md p-8">
+              <div className="flex items-center justify-between flex-wrap gap-4 mb-8">
+                <div>
+                  <h2 className="text-3xl font-bold text-gray-900">Equipa de Apoio</h2>
+                  <p className="text-gray-600 mt-2 max-w-2xl">
+                    Entre em contacto diretamente com os responsáveis pedagógicos, diretores de turma e equipa de suporte para esclarecer dúvidas específicas.
+                  </p>
+                </div>
+              </div>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {supportContacts.map((member: any, index: number) => (
+                  <div key={index} className="border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-lg transition-shadow bg-white">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                        <UserCircle2 className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">{member.name}</h3>
+                        <p className="text-sm text-blue-600 font-medium">{member.role}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-3 text-sm text-gray-600">
+                      {member.email && (
+                        <div className="flex items-center gap-2">
+                          <Mail className="w-4 h-4 text-gray-400" />
+                          <a href={`mailto:${member.email}`} className="text-blue-600 hover:underline">
+                            {member.email}
+                          </a>
+                        </div>
+                      )}
+                      {member.phone && (
+                        <div className="flex items-center gap-2">
+                          <PhoneCall className="w-4 h-4 text-gray-400" />
+                          <a href={`tel:${member.phone}`} className="text-blue-600 hover:underline">
+                            {member.phone}
+                          </a>
+                        </div>
+                      )}
+                      {member.availability && (
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-4 h-4 text-gray-400" />
+                          <span>{member.availability}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Formulário de Contacto */}
@@ -209,6 +267,21 @@ const ContactPage = () => {
                         placeholder="seu@email.com"
                       />
                     </div>
+                  <div className="md:col-span-2">
+                    <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
+                      Telefone / WhatsApp
+                    </label>
+                    <input
+                      type="tel"
+                      id="phone"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-md focus:ring-2 focus:border-transparent"
+                      style={{ outline: 'none', boxShadow: '0 0 0 2px transparent' }}
+                      placeholder="+245 9X XXX XXXX"
+                    />
+                  </div>
                   </div>
 
                   <div>

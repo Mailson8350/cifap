@@ -5,6 +5,7 @@ import { newsService, News as BackendNews } from '../../lib/api/newsService';
 import { eventService, Event as BackendEvent } from '../../lib/api/eventService';
 import { institutionalInfoService } from '../../lib/api/institutionalInfoService';
 import TestimonialsSection from '../../components/TestimonialsSection';
+import { resolveMediaUrl } from '../../lib/utils';
 import { 
   GraduationCap, 
   Users, 
@@ -292,7 +293,7 @@ const HomePage = () => {
                       <div className="flex gap-4">
                         {news.imagem_url ? (
                           <img 
-                            src={news.imagem_url} 
+                            src={resolveMediaUrl(news.imagem_url) || news.imagem_url} 
                             alt={news.titulo} 
                             className="w-20 h-20 object-cover rounded-lg"
                           />

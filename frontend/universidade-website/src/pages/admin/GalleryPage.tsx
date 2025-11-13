@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { galleryService, GalleryItem as BackendGalleryItem } from '../../lib/api/galleryService';
 import FallbackImage from '../../components/FallbackImage';
+import { resolveMediaUrl } from '../../lib/utils';
 
 interface GalleryItem {
   id: number;
@@ -188,7 +189,7 @@ const GalleryListPage = () => {
                 <div className="relative">
                   {item.imagem_url ? (
                     <img
-                      src={item.imagem_url}
+                      src={resolveMediaUrl(item.imagem_url) || item.imagem_url}
                       alt={item.titulo}
                       className="w-full h-48 object-cover"
                       onError={(e) => {

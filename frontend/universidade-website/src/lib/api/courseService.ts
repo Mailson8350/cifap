@@ -1,5 +1,17 @@
 import { api } from './api';
 
+export interface CourseDocument {
+  id: number;
+  curso_id: number;
+  titulo?: string;
+  filename: string;
+  original_name: string;
+  mime_type?: string;
+  tamanho?: number;
+  url: string;
+  criado_em?: string;
+}
+
 export interface Course {
   id: number;
   nome: string;
@@ -10,6 +22,7 @@ export interface Course {
   coordenador_nome?: string;
   status: 'ativo' | 'inativo';
   data_criacao?: string;
+  documentos?: CourseDocument[];
 }
 
 export interface CreateCourseData {
@@ -109,6 +122,34 @@ export const courseService = {
       console.error(`Erro ao atualizar curso ${id}:`, error);
       throw error;
     }
+  },
+
+  async getCourseDocuments(courseId: number): Promise<CourseDocument[]> {
+    try {
+      const response = await api.get(`/cursos/${courseId}/documentos`);
+      return response.data;
+    } catch (error) {
+      console.error(`Erro ao carregar documentos do curso ${courseId}:`, error);
+      return [];
+    }
+  },
+
+  async uploadCourseDocument(courseId: number, file: File, title?: string): Promise<CourseDocument> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (title) {
+      formData.append('titulo', title);
+    }
+
+    const response = await api.post(`/cursos/${courseId}/documentos`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+
+    return response.data;
+  },
+
+  async deleteCourseDocument(courseId: number, documentId: number): Promise<void> {
+    await api.delete(`/cursos/${courseId}/documentos/${documentId}`);
   },
 
   async deleteCourse(id: number): Promise<boolean> {

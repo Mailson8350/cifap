@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { eventService, Event as BackendEvent } from '../../lib/api/eventService';
 import FallbackImage from '../../components/FallbackImage';
+import { resolveMediaUrl } from '../../lib/utils';
 
 interface Event {
   id: number;
@@ -22,7 +23,7 @@ const mapBackendEvent = (e: BackendEvent): Event => ({
   startDate: e.data_inicio,
   endDate: e.data_fim,
   location: e.local,
-  imageUrl: e.imagem_url,
+  imageUrl: resolveMediaUrl(e.imagem_url),
   organizerName: e.organizador_nome,
   status: e.status,
 });
@@ -110,7 +111,7 @@ const EventsListPage = () => {
                   {event.imageUrl ? (
                     <div className="h-48 overflow-hidden">
                       <img
-                        src={event.imageUrl}
+                        src={resolveMediaUrl(event.imageUrl) || event.imageUrl}
                         alt={event.title}
                         className="w-full h-full object-cover"
                         onError={(e) => {
@@ -345,7 +346,7 @@ const EventDetailPage = () => {
       {event.imageUrl ? (
         <section className="relative h-96">
           <img
-            src={event.imageUrl}
+            src={resolveMediaUrl(event.imageUrl) || event.imageUrl}
             alt={event.title}
             className="w-full h-full object-cover"
             onError={(e) => {

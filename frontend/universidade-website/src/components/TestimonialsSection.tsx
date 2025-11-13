@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { testimonialService, Testimonial } from '../lib/api/testimonialService';
 import { Star, Quote } from 'lucide-react';
+import { resolveMediaUrl } from '../lib/utils';
 import FallbackImage from './FallbackImage';
 
 const TestimonialsSection: React.FC = () => {
@@ -91,7 +92,7 @@ const TestimonialsSection: React.FC = () => {
               <div className="flex items-center">
                 {testimonial.imagem_url ? (
                   <img
-                    src={testimonial.imagem_url}
+                    src={resolveMediaUrl(testimonial.imagem_url) || testimonial.imagem_url}
                     alt={testimonial.nome}
                     className="w-12 h-12 rounded-full object-cover mr-4"
                     onError={(e) => {

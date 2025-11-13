@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { testimonialService, Testimonial } from '../../lib/api/testimonialService';
 import { courseService, Course as BackendCourse } from '../../lib/api/courseService';
 import { Star, Quote, Search, Filter, Users, Award, BookOpen, GraduationCap } from 'lucide-react';
+import { resolveMediaUrl } from '../../lib/utils';
 
 const TestimonialsPage = () => {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -276,7 +277,7 @@ const TestimonialsPage = () => {
                   <div className="flex items-center">
                     {testimonial.imagem_url ? (
                       <img
-                        src={testimonial.imagem_url}
+                        src={resolveMediaUrl(testimonial.imagem_url) || testimonial.imagem_url}
                         alt={testimonial.nome}
                         className="w-12 h-12 rounded-full object-cover mr-4"
                         onError={(e) => {

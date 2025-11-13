@@ -4,6 +4,7 @@ export interface ContactMessage {
   id: number;
   name: string;
   email: string;
+  phone?: string;
   subject: string;
   message: string;
   created_at: string;
@@ -13,6 +14,7 @@ export interface ContactMessage {
 export interface ContactFormData {
   name: string;
   email: string;
+  phone?: string;
   subject: string;
   message: string;
 }
@@ -27,6 +29,7 @@ class ContactService {
       const backendData = {
         nome: data.name,
         email: data.email,
+        telefone: data.phone,
         assunto: data.subject,
         mensagem: data.message
       };
@@ -49,6 +52,7 @@ class ContactService {
         id: msg.id,
         name: msg.nome,
         email: msg.email,
+        phone: msg.telefone,
         subject: msg.assunto,
         message: msg.mensagem,
         created_at: msg.data_envio,
@@ -71,6 +75,7 @@ class ContactService {
         id: msg.id,
         name: msg.nome,
         email: msg.email,
+        phone: msg.telefone,
         subject: msg.assunto,
         message: msg.mensagem,
         created_at: msg.data_envio,

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { galleryService, GalleryItem } from '../../lib/api/galleryService';
 import FallbackImage from '../../components/FallbackImage';
+import { resolveMediaUrl } from '../../lib/utils';
 
 const GalleryPage = () => {
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
@@ -151,7 +152,7 @@ const GalleryPage = () => {
                   <div className="relative overflow-hidden">
                     {item.imagem_url ? (
                       <img
-                        src={item.imagem_url}
+                        src={resolveMediaUrl(item.imagem_url) || item.imagem_url}
                         alt={item.titulo}
                         className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
                         onError={(e) => {
@@ -219,7 +220,7 @@ const GalleryPage = () => {
               
               {selectedImage.imagem_url ? (
                 <img
-                  src={selectedImage.imagem_url}
+                  src={resolveMediaUrl(selectedImage.imagem_url) || selectedImage.imagem_url}
                   alt={selectedImage.titulo}
                   className="w-full h-auto max-h-[70vh] object-contain"
                   onError={(e) => {

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { newsService } from '../../lib/api';
 import { eventService, Event as BackendEvent } from '../../lib/api/eventService';
+import { resolveMediaUrl } from '../../lib/utils';
 
 interface Event {
   id: number;
@@ -22,7 +23,7 @@ const mapBackendEvent = (e: BackendEvent): Event => ({
   startDate: e.data_inicio,
   endDate: e.data_fim,
   location: e.local,
-  imageUrl: e.imagem_url,
+  imageUrl: resolveMediaUrl(e.imagem_url) || e.imagem_url,
   organizerName: e.organizador_nome,
   status: e.status,
 });

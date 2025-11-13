@@ -1,5 +1,13 @@
 import api from './api';
 
+export interface SupportContact {
+  name: string;
+  role: string;
+  email?: string;
+  phone?: string;
+  availability?: string;
+}
+
 export interface InstitutionalInfo {
   id?: number;
   institution_name: string;
@@ -29,6 +37,7 @@ export interface InstitutionalInfo {
     twitter?: string;
     linkedin?: string;
   };
+  support_contacts?: SupportContact[];
   statistics: {
     total_students: string;
     total_teachers: string;
@@ -72,6 +81,7 @@ export interface UpdateInstitutionalInfoRequest {
     twitter?: string;
     linkedin?: string;
   };
+  support_contacts?: SupportContact[];
   statistics?: {
     total_students?: string;
     total_teachers?: string;

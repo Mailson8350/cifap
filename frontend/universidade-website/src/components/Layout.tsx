@@ -4,6 +4,7 @@ import { Menu, X, ChevronDown } from 'lucide-react';
 import { courseService } from '../lib/api/courseService';
 import { institutionalInfoService } from '../lib/api/institutionalInfoService';
 import { themeService } from '../lib/api/themeService';
+import { getBackendOrigin } from '../lib/utils';
 
 interface LayoutProps {
   children: ReactNode;
@@ -23,11 +24,6 @@ const Layout = ({ children }: LayoutProps) => {
   const [loading, setLoading] = useState(true);
   const [institutionalInfo, setInstitutionalInfo] = useState<any>(null);
   const [theme, setTheme] = useState<{ primaryColor?: string; secondaryColor?: string; logo?: string } | null>(null);
-
-  const getBackendOrigin = () => {
-    const apiUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000/api';
-    return apiUrl.replace(/\/?api\/?$/, '');
-  };
 
   useEffect(() => {
     const fetchData = async () => {

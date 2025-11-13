@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { newsService, News as BackendNews } from '../../lib/api/newsService';
 import RichTextEditor from '../../components/RichTextEditor';
+import { resolveMediaUrl } from '../../lib/utils';
 
 interface News {
   id: number;
@@ -157,7 +158,7 @@ const NewsListPage = () => {
                           {item.imagem_url ? (
                             <img
                               className="h-10 w-10 rounded-full object-cover"
-                              src={item.imagem_url}
+                              src={resolveMediaUrl(item.imagem_url) || item.imagem_url}
                               alt={item.titulo}
                             />
                           ) : (

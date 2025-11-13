@@ -8,12 +8,15 @@ import {
   MapPin, 
   FileText, 
   Image, 
+  UploadCloud,
   Users, 
   Clock,
   CheckCircle,
   AlertCircle,
   ArrowLeft
 } from 'lucide-react';
+import { uploadAnyImage } from '../../lib/api/galleryService';
+import { resolveMediaUrl } from '../../lib/utils';
 
 const EventFormPage = () => {
   const navigate = useNavigate();
@@ -24,6 +27,7 @@ const EventFormPage = () => {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
   
   const [formData, setFormData] = useState<CreateEventData>({
     titulo: '',
@@ -67,6 +71,25 @@ const EventFormPage = () => {
       navigate('/admin/eventos');
     } finally {
       setLoading(false);
+    }
+  };
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      setUploadingImage(true);
+      const url = await uploadAnyImage(file);
+      if (url) {
+        setFormData(prev => ({ ...prev, imagem_url: url }));
+      } else {
+        alert('Falha ao enviar a imagem. Tente novamente.');
+      }
+    } catch (err: any) {
+      alert(err?.message || 'Erro ao enviar a imagem');
+    } finally {
+      setUploadingImage(false);
+      input.value = '';
     }
   };
 
@@ -123,8 +146,11 @@ const EventFormPage = () => {
       newErrors.local = 'O local deve ter pelo menos 3 caracteres';
     }
     
-    if (formData.imagem_url && !isValidUrl(formData.imagem_url)) {
-      newErrors.imagem_url = 'URL da imagem inválida';
+    if (formData.imagem_url) {
+      const isUploadPath = formData.imagem_url.startsWith('/uploads/');
+      if (!isUploadPath && !isValidUrl(formData.imagem_url)) {
+        newErrors.imagem_url = 'URL da imagem inválida';
+      }
     }
     
     setErrors(newErrors);
@@ -379,24 +405,51 @@ const EventFormPage = () => {
               </p>
             </div>
 
-            {/* URL da Imagem */}
+            {/* Imagem do Evento (Upload ou URL) */}
             <div className="lg:col-span-2">
-              <label htmlFor="imagem_url" className="block text-sm font-medium text-gray-700 mb-2">
-                URL da Imagem
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Imagem do Evento
               </label>
-              <div className="relative">
-                <Image className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <input
-                  type="url"
-                  id="imagem_url"
-                  name="imagem_url"
-                  value={formData.imagem_url}
-                  onChange={handleInputChange}
-                  placeholder="https://exemplo.com/imagem.jpg"
-                  className={`w-full pl-10 pr-3 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 ${
-                    errors.imagem_url ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
-                  }`}
-                />
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-gray-500 mb-1">Enviar ficheiro (recomendado)</label>
+                  <div className="flex items-center gap-3">
+                    <label className={`inline-flex items-center px-4 py-2 border rounded-md cursor-pointer ${uploadingImage ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-50'}`}>
+                      <UploadCloud className="w-4 h-4 mr-2" />
+                      {uploadingImage ? 'Enviando...' : 'Escolher imagem'}
+                      <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} disabled={uploadingImage} />
+                    </label>
+                    {formData.imagem_url && (
+                      <button type="button" onClick={() => setFormData(prev => ({ ...prev, imagem_url: '' }))} className="text-sm text-gray-600 hover:text-gray-800">
+                        Limpar
+                      </button>
+                    )}
+                  </div>
+                  {formData.imagem_url && (
+                    <div className="mt-3">
+                      <img
+                        src={resolveMediaUrl(formData.imagem_url) || formData.imagem_url}
+                        alt="Pré-visualização"
+                        className="h-24 rounded border object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="imagem_url" className="block text-xs text-gray-500 mb-1">Ou informar URL</label>
+                  <div className="relative">
+                    <Image className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <input
+                      type="url"
+                      id="imagem_url"
+                      name="imagem_url"
+                      value={formData.imagem_url}
+                      onChange={handleInputChange}
+                      placeholder="https://exemplo.com/imagem.jpg"
+                      className={`w-full pl-10 pr-3 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 ${errors.imagem_url ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'}`}
+                    />
+                  </div>
+                </div>
               </div>
               {errors.imagem_url && (
                 <p className="mt-1 text-sm text-red-600 flex items-center gap-1">
@@ -404,7 +457,7 @@ const EventFormPage = () => {
                   {errors.imagem_url}
                 </p>
               )}
-              <p className="mt-1 text-sm text-gray-500">URL da imagem que será exibida no evento (opcional)</p>
+              <p className="mt-1 text-sm text-gray-500">Aceita ficheiros e imagens. Se preferir, informe uma URL externa.</p>
             </div>
 
             {/* Descrição */}

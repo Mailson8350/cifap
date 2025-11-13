@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { newsService, News as BackendNews } from '../../lib/api/newsService';
 import FallbackImage from '../../components/FallbackImage';
+import { resolveMediaUrl } from '../../lib/utils';
 
 interface News {
   id: number;
@@ -115,7 +116,7 @@ const NewsListPage = () => {
                   {item.imagem_url ? (
                     <div className="h-48 overflow-hidden">
                       <img
-                        src={item.imagem_url}
+                        src={resolveMediaUrl(item.imagem_url) || item.imagem_url}
                         alt={item.titulo}
                         className="w-full h-full object-cover"
                         onError={(e) => {
@@ -240,7 +241,7 @@ const NewsDetailPage = () => {
       {news.imagem_url ? (
         <section className="relative h-96">
           <img
-            src={news.imagem_url}
+            src={resolveMediaUrl(news.imagem_url) || news.imagem_url}
             alt={news.titulo}
             className="w-full h-full object-cover"
             onError={(e) => {
