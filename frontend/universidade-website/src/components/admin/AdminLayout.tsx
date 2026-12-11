@@ -1,22 +1,138 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, useRef, useCallback } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { ReactNode } from 'react';
 import { institutionService } from '../../lib/api/institutionService';
+import { contactService, type ContactMessage } from '../../lib/api/contactService';
+import type { LucideIcon } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Newspaper,
+  Calendar,
+  GraduationCap,
+  FileText,
+  Mail,
+  BookOpen,
+  MessageSquare,
+  Image,
+  User,
+  Settings,
+  Menu,
+  X,
+  ChevronRight,
+  LogOut,
+  Bell,
+  Home,
+  Info,
+  CheckCircle2,
+  AlertTriangle
+} from 'lucide-react';
+
+type AdminNotification = {
+  id: number;
+  title: string;
+  description: string;
+  type: 'info' | 'success' | 'warning';
+  time: string;
+  read: boolean;
+};
 
 const AdminLayout = ({ children }: { children: ReactNode }) => {
-  const { user } = useAuth();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [featureFlags, setFeatureFlags] = useState<any | null>(null);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
 
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
+  // Swipe gesture detection for mobile
+  const minSwipeDistance = 50;
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
   };
 
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
+  const onTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
   };
+
+  const onTouchEnd = useCallback(() => {
+    if (!touchStart || !touchEnd) return;
+    
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+
+    if (isLeftSwipe && isSidebarOpen && window.innerWidth < 1024) {
+      setIsSidebarOpen(false);
+    }
+    if (isRightSwipe && !isSidebarOpen && window.innerWidth < 1024) {
+      setIsSidebarOpen(true);
+    }
+  }, [touchStart, touchEnd, isSidebarOpen]);
+
+  // Fechar sidebar no mobile ao mudar de rota
+  useEffect(() => {
+    const handleRouteChange = () => {
+      if (window.innerWidth < 1024) {
+        setIsSidebarOpen(false);
+      }
+    };
+    handleRouteChange();
+  }, [location.pathname]);
+
+  // Fechar sidebar ao clicar fora no mobile
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (isSidebarOpen && window.innerWidth < 1024) {
+        if (!target.closest('.sidebar-container') && !target.closest('.sidebar-toggle')) {
+          setIsSidebarOpen(false);
+        }
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isSidebarOpen]);
+
+  // Prevenir scroll do body quando sidebar está aberto no mobile
+  useEffect(() => {
+    if (isSidebarOpen && window.innerWidth < 1024) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isSidebarOpen]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // ESC para fechar sidebar
+      if (e.key === 'Escape' && isSidebarOpen && window.innerWidth < 1024) {
+        setIsSidebarOpen(false);
+      }
+      // Ctrl/Cmd + B para toggle sidebar
+      if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+        e.preventDefault();
+        setIsSidebarOpen(prev => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSidebarOpen]);
 
   useEffect(() => {
     const loadFlags = async () => {
@@ -44,319 +160,557 @@ const AdminLayout = ({ children }: { children: ReactNode }) => {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  useEffect(() => {
+    const loadNotifications = async () => {
+      try {
+        setNotificationsLoading(true);
+        const messages: ContactMessage[] = await contactService.getContactMessages();
+
+        const mapped: AdminNotification[] = messages.map(msg => {
+          const isNew = msg.status === 'novo';
+          const type: AdminNotification['type'] = isNew ? 'warning' : 'info';
+
+          const description = `${msg.name} • ${msg.email}${msg.phone ? ` • ${msg.phone}` : ''}`;
+
+          return {
+            id: msg.id,
+            title: msg.subject || 'Nova mensagem de contacto',
+            description,
+            type,
+            time: msg.created_at,
+            read: !isNew
+          };
+        });
+
+        setNotifications(mapped);
+      } catch {
+        setNotifications([]);
+      } finally {
+        setNotificationsLoading(false);
+      }
+    };
+
+    loadNotifications();
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        isNotificationsOpen &&
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target as Node)
+      ) {
+        setIsNotificationsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isNotificationsOpen]);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/admin/login');
+  };
+
+  const isActive = (path: string) => {
+    return location.pathname === path || location.pathname.startsWith(path + '/');
+  };
+
+  const menuItems = [
+    {
+      icon: LayoutDashboard,
+      label: 'Dashboard',
+      path: '/admin/dashboard',
+      alwaysVisible: true
+    },
+    {
+      icon: Newspaper,
+      label: 'Notícias',
+      path: '/admin/noticias',
+      flag: 'enable_news'
+    },
+    {
+      icon: Calendar,
+      label: 'Eventos',
+      path: '/admin/eventos',
+      flag: 'enable_events'
+    },
+    {
+      icon: GraduationCap,
+      label: 'Cursos',
+      path: '/admin/cursos',
+      flag: 'enable_courses'
+    },
+    {
+      icon: FileText,
+      label: 'Candidaturas',
+      path: '/admin/candidaturas',
+      flag: 'enable_applications'
+    },
+    {
+      icon: Mail,
+      label: 'Contatos',
+      path: '/admin/contacto',
+      flag: 'enable_contacts'
+    },
+    {
+      icon: BookOpen,
+      label: 'Boletins',
+      path: '/admin/boletins',
+      alwaysVisible: true
+    },
+    {
+      icon: Settings,
+      label: 'Informações Institucionais',
+      path: '/admin/informacoes-institucionais',
+      alwaysVisible: true
+    },
+    {
+      icon: MessageSquare,
+      label: 'Testemunhos',
+      path: '/admin/testemunhos',
+      flag: 'enable_testimonials'
+    },
+    {
+      icon: Image,
+      label: 'Galeria',
+      path: '/admin/galeria',
+      flag: 'enable_gallery'
+    }
+  ].filter(item => 
+    item.alwaysVisible || (item.flag && featureFlags?.[item.flag] !== false)
+  );
+
+  const unreadCount = notifications.filter(notification => !notification.read).length;
+
+  const toggleNotifications = () => {
+    setIsNotificationsOpen(prev => !prev);
+  };
+
+  const markNotificationAsRead = async (id: number) => {
+    try {
+      await contactService.markAsRead(id);
+    } catch {
+      // Mesmo em caso de erro, seguimos com o update local para não travar a UX
+    } finally {
+      setNotifications(prev =>
+        prev.map(notification =>
+          notification.id === id ? { ...notification, read: true } : notification
+        )
+      );
+    }
+  };
+
+  const markAllNotificationsAsRead = async () => {
+    const unreadIds = notifications.filter(n => !n.read).map(n => n.id);
+    try {
+      await Promise.all(unreadIds.map(id => contactService.markAsRead(id)));
+    } catch {
+      // Ignorar erros individuais e ainda assim atualizar localmente
+    } finally {
+      setNotifications(prev => prev.map(notification => ({ ...notification, read: true })));
+    }
+  };
+
+  const formatNotificationTime = (time: string) => {
+    return new Date(time).toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getNotificationConfig = (type: AdminNotification['type']): { bg: string; icon: LucideIcon } => {
+    switch (type) {
+      case 'success':
+        return {
+          bg: 'bg-green-100 text-green-700',
+          icon: CheckCircle2
+        };
+      case 'warning':
+        return {
+          bg: 'bg-amber-100 text-amber-700',
+          icon: AlertTriangle
+        };
+      default:
+        return {
+          bg: 'bg-blue-100 text-blue-700',
+          icon: Info
+        };
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gray-100 overflow-x-hidden">
-      {/* Barra superior fixa */}
-      <nav className="bg-white shadow-sm fixed top-0 left-0 w-full z-40 h-16 sm:h-20 flex items-center">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 w-full">
-          <div className="flex justify-between h-16 sm:h-20">
-            <div className="flex">
-              <button
-                onClick={toggleSidebar}
-                className="px-2 sm:px-4 text-gray-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 lg:hidden"
-              >
-                <span className="sr-only">Abrir menu</span>
-                <svg
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 6h16M4 12h16M4 18h16"
-                  />
-                </svg>
-              </button>
-              <div className="flex-shrink-0 flex items-center">
-                <Link to="/admin/dashboard" className="text-lg sm:text-xl font-bold text-blue-800">
-                  <span className="hidden sm:inline">Painel Administrativo</span>
-                  <span className="sm:hidden">Admin</span>
-                </Link>
-              </div>
+    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
+      {/* Top Navigation Bar - Mobile */}
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 shadow-sm safe-area-top backdrop-blur-sm bg-white/95">
+        <div className="flex items-center justify-between h-14 sm:h-16 px-3 sm:px-4">
+          <button
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="sidebar-toggle p-2 -ml-2 rounded-lg text-gray-600 hover:bg-gray-100 active:bg-gray-200 touch-manipulation transition-colors"
+            aria-label="Toggle menu"
+            aria-expanded={isSidebarOpen}
+          >
+            {isSidebarOpen ? (
+              <X className="w-6 h-6" />
+            ) : (
+              <Menu className="w-6 h-6" />
+            )}
+          </button>
+          
+          <Link 
+            to="/admin/dashboard" 
+            className="flex-1 text-center min-w-0"
+            onClick={() => setIsSidebarOpen(false)}
+          >
+            <span className="text-base sm:text-lg font-bold text-blue-600 truncate block">Admin Panel</span>
+          </Link>
+          
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Link
+              to="/admin/perfil"
+              className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 active:bg-gray-200 touch-manipulation transition-colors"
+              aria-label="Perfil"
+              onClick={() => setIsSidebarOpen(false)}
+            >
+              <User className="w-5 h-5" />
+            </Link>
+            <Link
+              to="/"
+              className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 active:bg-gray-200 touch-manipulation transition-colors hidden sm:block"
+              aria-label="Ir para site público"
+            >
+              <Home className="w-5 h-5" />
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Overlay - Mobile */}
+      <div
+        ref={overlayRef}
+        className={`
+          lg:hidden fixed inset-0 bg-black/50 z-40 backdrop-blur-sm
+          transition-opacity duration-300 ease-in-out
+          ${isSidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}
+        `}
+        onClick={() => setIsSidebarOpen(false)}
+        aria-hidden="true"
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+      />
+
+      {/* Sidebar */}
+      <aside
+        ref={sidebarRef}
+        className={`
+          sidebar-container
+          fixed lg:sticky top-0 left-0 z-40
+          w-72 sm:w-80 h-screen
+          bg-white border-r border-gray-200
+          flex flex-col
+          transform transition-transform duration-300 ease-in-out
+          ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          shadow-xl lg:shadow-none
+          safe-area-left
+        `}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+      >
+        {/* Sidebar Header - Desktop */}
+        <div className="hidden lg:flex items-center justify-between h-16 px-4 sm:px-6 border-b border-gray-200 bg-gradient-to-r from-blue-50/50 to-purple-50/50">
+          <Link to="/admin/dashboard" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md">
+              <LayoutDashboard className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <div className="flex items-center">
-              <span className="text-gray-700 mr-2 sm:mr-4 hidden md:block text-sm sm:text-base">
-                Olá, {user?.username || 'Administrador'}
+            <span className="text-base sm:text-lg font-bold text-gray-900 truncate">Admin Panel</span>
+          </Link>
+        </div>
+
+        {/* User Info - Desktop */}
+        <div className="hidden lg:block px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50/30 to-purple-50/30">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0 shadow-md">
+              <span className="text-white font-semibold text-sm sm:text-base">
+                {user?.username?.charAt(0).toUpperCase() || 'A'}
               </span>
-              <Link
-                to="/admin/perfil"
-                className="text-blue-600 hover:text-blue-800 font-medium text-sm sm:text-base px-2 sm:px-3 py-1 sm:py-2 rounded-md hover:bg-blue-50"
-              >
-                Perfil
-              </Link>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm sm:text-base font-semibold text-gray-900 truncate">
+                {user?.username || 'Administrador'}
+              </p>
+              <p className="text-xs sm:text-sm text-gray-500 truncate">Admin</p>
             </div>
           </div>
         </div>
-      </nav>
 
-      {/* Overlay para mobile */}
-      {isSidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-20 lg:hidden"
-          onClick={toggleSidebar}
-        />
-      )}
-
-      {/* Sidebar fixa - independente do flex */}
-      <div
-        className={`${
-          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } fixed inset-y-0 left-0 z-30 w-64 sm:w-72 lg:w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out h-screen pt-16 sm:pt-20`}
-      >
-        <div className="h-full flex flex-col">
-          <div className="flex-1 flex flex-col pt-4 sm:pt-8 pb-6 overflow-y-auto">
-            <nav className="mt-4 sm:mt-8 flex-1 px-2 sm:px-4 space-y-1 sm:space-y-2">
-              <Link
-                to="/admin/dashboard"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-2 sm:mr-3 h-5 w-5 sm:h-6 sm:w-6 text-gray-400 group-hover:text-gray-500 flex-shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+        {/* Navigation */}
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-3 sm:py-4 px-2 sm:px-3 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
+          <div className="space-y-1">
+            {menuItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.path);
+              
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => {
+                    if (window.innerWidth < 1024) {
+                      setIsSidebarOpen(false);
+                    }
+                  }}
+                  className={`
+                    group flex items-center gap-3 px-3 py-2.5 sm:py-3 rounded-lg
+                    text-sm sm:text-base font-medium
+                    transition-all duration-200 ease-in-out
+                    touch-manipulation
+                    relative
+                    ${active
+                      ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md scale-[1.02]'
+                      : 'text-gray-700 hover:bg-gray-100 active:bg-gray-200 active:scale-[0.98]'
+                    }
+                  `}
+                  aria-current={active ? 'page' : undefined}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                  />
-                </svg>
-                Dashboard
-              </Link>
+                  <Icon className={`w-5 h-5 flex-shrink-0 transition-colors ${
+                    active 
+                      ? 'text-white' 
+                      : 'text-gray-500 group-hover:text-gray-700'
+                  }`} />
+                  <span className="flex-1 truncate">{item.label}</span>
+                  {active && (
+                    <ChevronRight className="w-4 h-4 text-white/80 flex-shrink-0 animate-pulse" />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
 
-              {(featureFlags?.enable_news !== false) && (
-              <Link
-                to="/admin/noticias"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-2 sm:mr-3 h-5 w-5 sm:h-6 sm:w-6 text-gray-400 group-hover:text-gray-500 flex-shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"
-                  />
-                </svg>
-                Notícias
-              </Link>
-              )}
-
-              {(featureFlags?.enable_events !== false) && (
-              <Link
-                to="/admin/eventos"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-2 sm:mr-3 h-5 w-5 sm:h-6 sm:w-6 text-gray-400 group-hover:text-gray-500 flex-shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                  />
-                </svg>
-                Eventos
-              </Link>
-              )}
-
-              {(featureFlags?.enable_courses !== false) && (
-              <Link
-                to="/admin/cursos"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-2 sm:mr-3 h-5 w-5 sm:h-6 sm:w-6 text-gray-400 group-hover:text-gray-500 flex-shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                  />
-                </svg>
-                Cursos
-              </Link>
-              )}
-
-              {(featureFlags?.enable_applications !== false) && (
-              <Link
-                to="/admin/candidaturas"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-2 sm:mr-3 h-5 w-5 sm:h-6 sm:w-6 text-gray-400 group-hover:text-gray-500 flex-shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
-                Candidaturas
-              </Link>
-              )}
-
-              {(featureFlags?.enable_contacts !== false) && (
-              <Link
-                to="/admin/contacto"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                  />
-                </svg>
-                Contatos
-              </Link>
-              )}
-
-              <Link
-                to="/admin/informacoes-institucionais"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                  />
-                </svg>
-                Informações Institucionais
-              </Link>
-
-              {(featureFlags?.enable_testimonials !== false) && (
-              <Link
-                to="/admin/testemunhos"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                  />
-                </svg>
-                Testemunhos
-              </Link>
-              )}
-
-              {(featureFlags?.enable_gallery !== false) && (
-              <Link
-                to="/admin/galeria"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              >
-                <svg
-                  className="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                  />
-                </svg>
-                Galeria
-              </Link>
-              )}
-
+          {/* Profile & Settings Section */}
+          <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-gray-200">
+            <div className="space-y-1">
               <Link
                 to="/admin/perfil"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                onClick={() => {
+                  if (window.innerWidth < 1024) {
+                    setIsSidebarOpen(false);
+                  }
+                }}
+                className={`
+                  group flex items-center gap-3 px-3 py-2.5 sm:py-3 rounded-lg
+                  text-sm sm:text-base font-medium
+                  transition-all duration-200 ease-in-out
+                  touch-manipulation
+                  ${isActive('/admin/perfil')
+                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md scale-[1.02]'
+                    : 'text-gray-700 hover:bg-gray-100 active:bg-gray-200 active:scale-[0.98]'
+                  }
+                `}
+                aria-current={isActive('/admin/perfil') ? 'page' : undefined}
               >
-                <svg
-                  className="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
-                Perfil
+                <User className={`w-5 h-5 flex-shrink-0 transition-colors ${
+                  isActive('/admin/perfil') 
+                    ? 'text-white' 
+                    : 'text-gray-500 group-hover:text-gray-700'
+                }`} />
+                <span className="flex-1 truncate">Perfil</span>
+                {isActive('/admin/perfil') && (
+                  <ChevronRight className="w-4 h-4 text-white/80 flex-shrink-0 animate-pulse" />
+                )}
               </Link>
 
               <Link
                 to="/admin/configuracoes"
-                className="group flex items-center px-2 sm:px-4 py-2 sm:py-3 text-sm sm:text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                onClick={() => {
+                  if (window.innerWidth < 1024) {
+                    setIsSidebarOpen(false);
+                  }
+                }}
+                className={`
+                  group flex items-center gap-3 px-3 py-2.5 sm:py-3 rounded-lg
+                  text-sm sm:text-base font-medium
+                  transition-all duration-200 ease-in-out
+                  touch-manipulation
+                  ${isActive('/admin/configuracoes')
+                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md scale-[1.02]'
+                    : 'text-gray-700 hover:bg-gray-100 active:bg-gray-200 active:scale-[0.98]'
+                  }
+                `}
+                aria-current={isActive('/admin/configuracoes') ? 'page' : undefined}
               >
-                <svg
-                  className="mr-3 h-6 w-6 text-gray-400 group-hover:text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-                Configurações
+                <Settings className={`w-5 h-5 flex-shrink-0 transition-colors ${
+                  isActive('/admin/configuracoes') 
+                    ? 'text-white' 
+                    : 'text-gray-500 group-hover:text-gray-700'
+                }`} />
+                <span className="flex-1 truncate">Configurações</span>
+                {isActive('/admin/configuracoes') && (
+                  <ChevronRight className="w-4 h-4 text-white/80 flex-shrink-0 animate-pulse" />
+                )}
               </Link>
-            </nav>
+            </div>
           </div>
-        </div>
-      </div>
+        </nav>
 
-      {/* Conteúdo principal - com margem para o sidebar fixo */}
-      <main className="pt-64 sm:pt-72 pl-0 lg:pl-64 p-2 sm:p-4 lg:p-6 xl:p-8 min-h-screen bg-gray-100 overflow-x-hidden">
-        <div className="max-w-7xl mx-auto pt-8 sm:pt-12 lg:pt-16">
-          {children}
+        {/* Sidebar Footer */}
+        <div className="border-t border-gray-200 p-3 sm:p-4 bg-gray-50/50">
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-3 px-3 py-2.5 sm:py-3 rounded-lg text-sm sm:text-base font-medium text-red-600 hover:bg-red-50 active:bg-red-100 transition-all duration-200 touch-manipulation active:scale-[0.98]"
+            aria-label="Sair do sistema"
+          >
+            <LogOut className="w-5 h-5 flex-shrink-0" />
+            <span>Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col min-w-0 lg:ml-0">
+        {/* Top Bar - Desktop */}
+        <header className="hidden lg:flex items-center justify-between h-16 px-4 sm:px-6 bg-white border-b border-gray-200 shadow-sm sticky top-0 z-30 backdrop-blur-sm bg-white/95">
+          <div className="flex items-center gap-4 min-w-0">
+            <h1 className="text-lg sm:text-xl font-semibold text-gray-900 truncate">
+              {menuItems.find(item => isActive(item.path))?.label || 'Dashboard'}
+            </h1>
+          </div>
+          
+          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
+            <Link
+              to="/"
+              className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 active:bg-gray-200 transition-colors touch-manipulation"
+              aria-label="Ir para site público"
+              title="Site Público"
+            >
+              <Home className="w-5 h-5" />
+            </Link>
+            
+            <div className="relative" ref={notificationsRef}>
+              <button 
+                className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 active:bg-gray-200 transition-colors relative touch-manipulation"
+                aria-label="Notificações"
+                aria-expanded={isNotificationsOpen}
+                onClick={toggleNotifications}
+              >
+                <Bell className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-0.5 bg-red-600 text-white text-[10px] font-semibold rounded-full flex items-center justify-center shadow-md">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {isNotificationsOpen && (
+                <div className="absolute right-0 mt-3 w-80 max-w-xs sm:max-w-sm bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-40">
+                  <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-900">Notificações</p>
+                      <p className="text-xs text-gray-500">
+                        {unreadCount > 0 ? `${unreadCount} pendente(s)` : 'Tudo em dia'}
+                      </p>
+                    </div>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={markAllNotificationsAsRead}
+                        className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                      >
+                        Marcar todas
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto">
+                    {notificationsLoading ? (
+                      <div className="p-4 flex items-center justify-center gap-2 text-sm text-gray-500">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                        <span>Carregando...</span>
+                      </div>
+                    ) : notifications.length === 0 ? (
+                      <div className="p-4 text-sm text-gray-500 text-center">
+                        Sem notificações no momento.
+                      </div>
+                    ) : (
+                      notifications.map(notification => {
+                        const config = getNotificationConfig(notification.type);
+                        const Icon = config.icon;
+                        return (
+                          <button
+                            key={notification.id}
+                            type="button"
+                            onClick={() => {
+                              // Atualiza backend e estado local, mas não bloqueia navegação
+                              markNotificationAsRead(notification.id);
+                              navigate('/admin/contacto');
+                              setIsNotificationsOpen(false);
+                            }}
+                            className={`w-full flex items-start gap-3 px-4 py-3 transition-colors text-left ${
+                              notification.read
+                                ? 'bg-white hover:bg-gray-50'
+                                : 'bg-blue-50/70 hover:bg-blue-50'
+                            }`}
+                          >
+                            <span className={`w-10 h-10 rounded-full flex items-center justify-center ${config.bg}`}>
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-sm font-semibold text-gray-900">{notification.title}</p>
+                                {!notification.read && (
+                                  <span className="text-[11px] font-semibold text-blue-600">Novo</span>
+                                )}
+                              </div>
+                              <p className="text-xs text-gray-600 mt-0.5">{notification.description}</p>
+                              <span className="text-[11px] text-gray-400 mt-2 block">
+                                {formatNotificationTime(notification.time)}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="px-4 py-2 border-t border-gray-100 bg-gray-50/60 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setIsNotificationsOpen(false)}
+                      className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <Link
+              to="/admin/perfil"
+              className="flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-2 rounded-lg hover:bg-gray-100 active:bg-gray-200 transition-colors touch-manipulation min-w-0"
+            >
+              <div className="w-8 h-8 sm:w-9 sm:h-9 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0 shadow-md">
+                <span className="text-white text-xs sm:text-sm font-semibold">
+                  {user?.username?.charAt(0).toUpperCase() || 'A'}
+                </span>
+              </div>
+              <div className="hidden xl:block text-left min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{user?.username || 'Admin'}</p>
+                <p className="text-xs text-gray-500 truncate">Administrador</p>
+              </div>
+            </Link>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="p-3 sm:p-4 md:p-6 lg:p-8 pt-14 sm:pt-16 lg:pt-6">
+            {children}
+          </div>
         </div>
       </main>
     </div>

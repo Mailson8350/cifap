@@ -18,7 +18,9 @@ const DocumentViewer = ({ documentUrl, documentType, fileName, onClose }: Docume
       return documentUrl;
     }
     // Se não for uma URL completa, adicionar o domínio do backend
-    const baseUrl = 'http://localhost:5000';
+    const baseUrl = import.meta.env.VITE_API_URL
+      ? import.meta.env.VITE_API_URL.replace(/\/?api\/?$/, '')
+      : 'http://localhost:5000';
     const cleanUrl = documentUrl.startsWith('/') ? documentUrl : `/${documentUrl}`;
     return `${baseUrl}${cleanUrl}`;
   };

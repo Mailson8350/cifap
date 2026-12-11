@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Save, Palette, Upload, Trash2 } from 'lucide-react';
 import { themeService } from '../../lib/api/themeService';
 import { emailService } from '../../lib/api/emailService';
+import { getBackendOrigin } from '../../lib/utils';
 
 interface AppearanceConfig {
   theme: {
@@ -43,6 +44,9 @@ const SettingsPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [activeTab] = useState('appearance');
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoUploadStatus, setLogoUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [emailConfig, setEmailConfig] = useState<EmailConfigForm>({
     smtp_server: 'smtp.gmail.com',
     smtp_port: 587,
@@ -78,12 +82,15 @@ const SettingsPage = () => {
             textSecondary: data.theme.textSecondary || config.theme.textSecondary
           };
           setConfig({ theme: themeData });
+          setLogoPreview(themeData.logo || null);
           applyThemeToDocument(themeData.primaryColor, themeData.secondaryColor);
         } else {
           applyThemeToDocument(config.theme.primaryColor, config.theme.secondaryColor);
+          setLogoPreview(config.theme.logo || null);
         }
       } catch (e) {
         applyThemeToDocument(config.theme.primaryColor, config.theme.secondaryColor);
+        setLogoPreview(config.theme.logo || null);
       } finally {
         setLoading(false);
       }
@@ -129,6 +136,15 @@ const SettingsPage = () => {
     }
   };
 
+  const resolveLogoUrl = (logo?: string | null) => {
+    if (!logo) return null;
+    if (/^https?:\/\//i.test(logo) || logo.startsWith('data:')) {
+      return logo;
+    }
+    const normalized = logo.startsWith('/') ? logo : `/${logo}`;
+    return `${getBackendOrigin()}${normalized}`;
+  };
+
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setEmailConfig(prev => ({
@@ -157,21 +173,46 @@ const SettingsPage = () => {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSaving(true);
-      try {
-        const res = await themeService.uploadLogo(file);
-        const logo = res?.data?.theme?.logo;
-        if (logo) {
-          setConfig(prev => ({
-            ...prev,
-            theme: { ...prev.theme, logo }
-          }));
-        }
-      } catch (err) {
-        setError('Falha ao enviar o logo.');
-      } finally {
-        setSaving(false);
+    if (!file) return;
+
+    let tempUrl: string | null = null;
+    setLogoUploading(true);
+    setLogoUploadStatus('idle');
+    setError(null);
+
+    try {
+      tempUrl = URL.createObjectURL(file);
+      setLogoPreview(tempUrl);
+
+      const res = await themeService.uploadLogo(file);
+      const uploadedLogo =
+        res?.data?.theme?.logo ||
+        (res as any)?.theme?.logo ||
+        (res as any)?.logo ||
+        null;
+
+      if (!uploadedLogo) {
+        throw new Error('Logo não retornado pelo servidor.');
+      }
+
+      setConfig(prev => ({
+        ...prev,
+        theme: { ...prev.theme, logo: uploadedLogo }
+      }));
+      setLogoPreview(uploadedLogo);
+      setLogoUploadStatus('success');
+      setTimeout(() => setLogoUploadStatus('idle'), 2500);
+    } catch (err) {
+      setLogoUploadStatus('error');
+      setError('Falha ao enviar o logo. Tente novamente.');
+      setLogoPreview(config.theme.logo || null);
+    } finally {
+      if (tempUrl) {
+        URL.revokeObjectURL(tempUrl);
+      }
+      setLogoUploading(false);
+      if (e.target) {
+        e.target.value = '';
       }
     }
   };
@@ -266,13 +307,22 @@ const SettingsPage = () => {
                       <div>
                         <h3 className="text-lg font-semibold text-gray-900 mb-4">Logo</h3>
                         <div className="flex items-center space-x-6">
-                          {config.theme.logo && (
-                            <div className="w-32 h-32 border-2 border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
+                          {(logoPreview || config.theme.logo) ? (
+                            <div className="relative w-32 h-32 border-2 border-gray-300 rounded-lg flex items-center justify-center overflow-hidden bg-gray-50">
+                              {logoUploading && (
+                                <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
+                                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                                </div>
+                              )}
                               <img
-                                src={config.theme.logo}
+                                src={resolveLogoUrl(logoPreview || config.theme.logo) || ''}
                                 alt="Logo"
                                 className="max-w-full max-h-full object-contain"
                               />
+                            </div>
+                          ) : (
+                            <div className="w-32 h-32 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 text-sm text-center px-3">
+                              Pré-visualização do logo
                             </div>
                           )}
                           <div className="flex-1">
@@ -292,13 +342,16 @@ const SettingsPage = () => {
                                 <Upload className="w-4 h-4 mr-2" />
                                 Escolher Arquivo
                               </label>
-                              {config.theme.logo && (
+                              {(config.theme.logo || logoPreview) && (
                                 <button
                                   type="button"
-                                  onClick={() => setConfig(prev => ({
-                                    ...prev,
-                                    theme: { ...prev.theme, logo: undefined }
-                                  }))}
+                                  onClick={() => {
+                                    setConfig(prev => ({
+                                      ...prev,
+                                      theme: { ...prev.theme, logo: undefined }
+                                    }));
+                                    setLogoPreview(null);
+                                  }}
                                   className="px-4 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition duration-300 flex items-center"
                                 >
                                   <Trash2 className="w-4 h-4 mr-2" />
@@ -306,6 +359,12 @@ const SettingsPage = () => {
                                 </button>
                               )}
                             </div>
+                            {logoUploadStatus === 'success' && (
+                              <p className="text-sm text-green-600 mt-2">Logo atualizado com sucesso.</p>
+                            )}
+                            {logoUploadStatus === 'error' && (
+                              <p className="text-sm text-red-600 mt-2">Falha ao carregar o logo.</p>
+                            )}
                             <p className="text-sm text-gray-500 mt-2">
                               Formatos aceitos: PNG, JPG, SVG. Tamanho máximo: 2MB
                             </p>

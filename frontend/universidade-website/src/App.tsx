@@ -18,6 +18,7 @@ import CoursesPage from './pages/public/CoursesPage';
 import GalleryPage from './pages/public/GalleryPage';
 import TestimonialsPage from './pages/public/TestimonialsPage';
 import ContactPage from './pages/public/ContactPage';
+import BoletimPage from './pages/public/BoletimPage';
 import PrivacyPage from './pages/public/PrivacyPage';
 import TermsPage from './pages/public/TermsPage';
 import AccessibilityPage from './pages/public/AccessibilityPage';
@@ -40,6 +41,7 @@ import ProfilePage from './pages/admin/ProfilePage';
 import TestimonialsAdminPage from './pages/admin/TestimonialsPage';
 import GalleryAdminPage from './pages/admin/GalleryPage';
 import ContactAdminPage from './pages/admin/ContactPage';
+import BoletinsPage from './pages/admin/BoletinsPage';
 import InstitutionalInfoPage from './pages/admin/InstitutionalInfoPage';
 import InstitutionsPage from './pages/admin/InstitutionsPage';
 import SuperDashboardPage from './pages/admin/SuperDashboardPage';
@@ -66,6 +68,7 @@ function App() {
           <Route path="/galeria" element={<Layout><GalleryPage /></Layout>} />
           <Route path="/testemunhos" element={<Layout><TestimonialsPage /></Layout>} />
           <Route path="/contacto" element={<Layout><ContactPage /></Layout>} />
+          <Route path="/boletim" element={<Layout><BoletimPage /></Layout>} />
           <Route path="/privacidade" element={<Layout><PrivacyPage /></Layout>} />
           <Route path="/termos" element={<Layout><TermsPage /></Layout>} />
           <Route path="/acessibilidade" element={<Layout><AccessibilityPage /></Layout>} />
@@ -263,6 +266,13 @@ function App() {
           <Route path="/admin/contacto" element={
             <ProtectedRoute>
               <AdminLayout><ContactAdminPage /></AdminLayout>
+            </ProtectedRoute>
+          } />
+
+          {/* Rotas de Boletins */}
+          <Route path="/admin/boletins" element={
+            <ProtectedRoute>
+              <AdminLayout><BoletinsPage /></AdminLayout>
             </ProtectedRoute>
           } />
 

@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universidade - Sistema de Gestão</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-logo">
+                    <h2>Universidade</h2>
+                </div>
+                <ul class="nav-menu" id="nav-menu">
+                    <li class="nav-item">
+                        <a href="#home" class="nav-link">Início</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#about" class="nav-link">Sobre</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#courses" class="nav-link">Cursos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#news" class="nav-link">Notícias</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#events" class="nav-link">Eventos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#contact" class="nav-link">Contato</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#admin" class="nav-link admin-link">
+                            <i class="fas fa-user-shield"></i>
+                            Admin
+                        </a>
+                    </li>
+                </ul>
+                <div class="hamburger" id="hamburger">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Home Section -->
+        <section id="home" class="section home-section">
+            <div class="hero">
+                <div class="hero-content">
+                    <h1>Bem-vindo à Nossa Universidade</h1>
+                    <p>Excelência em educação, inovação e pesquisa para formar os líderes do futuro</p>
+                    <div class="hero-buttons">
+                        <button class="btn btn-primary" onclick="showSection('courses')">
+                            <i class="fas fa-graduation-cap"></i>
+                            Explorar Cursos
+                        </button>
+                        <button class="btn btn-secondary" onclick="showSection('about')">
+                            <i class="fas fa-info-circle"></i>
+                            Saiba Mais
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="section about-section" style="display: none;">
+            <div class="container">
+                <h2>Sobre a Universidade</h2>
+                <div class="about-content">
+                    <div class="about-text">
+                        <p>Nossa universidade é uma instituição de ensino superior comprometida com a excelência acadêmica e a formação integral de nossos estudantes. Fundada com o propósito de transformar vidas através da educação.</p>
+                        <p>Com mais de 50 anos de história, oferecemos cursos de graduação e pós-graduação em diversas áreas do conhecimento, sempre com foco na inovação, pesquisa e desenvolvimento sustentável.</p>
+                        <p>Nosso compromisso é preparar profissionais qualificados e cidadãos conscientes, capazes de enfrentar os desafios do mundo moderno e contribuir para o progresso da sociedade.</p>
+                    </div>
+                    <div class="about-stats">
+                        <div class="stat">
+                            <h3>10,000+</h3>
+                            <p>Estudantes Ativos</p>
+                        </div>
+                        <div class="stat">
+                            <h3>500+</h3>
+                            <p>Professores Qualificados</p>
+                        </div>
+                        <div class="stat">
+                            <h3>50+</h3>
+                            <p>Cursos Disponíveis</p>
+                        </div>
+                        <div class="stat">
+                            <h3>95%</h3>
+                            <p>Taxa de Empregabilidade</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Courses Section -->
+        <section id="courses" class="section courses-section" style="display: none;">
+            <div class="container">
+                <h2>Nossos Cursos</h2>
+                <p class="text-center" style="color: var(--gray-600); font-size: 1.125rem; margin-bottom: 3rem;">
+                    Descubra nossa ampla gama de cursos projetados para preparar você para o futuro
+                </p>
+                <div class="courses-grid" id="courses-grid">
+                    <!-- Cursos serão carregados dinamicamente -->
+                    <div class="loading-placeholder">
+                        <div class="loading"></div>
+                        <p>Carregando cursos...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- News Section -->
+        <section id="news" class="section news-section" style="display: none;">
+            <div class="container">
+                <h2>Últimas Notícias</h2>
+                <p class="text-center" style="color: var(--gray-600); font-size: 1.125rem; margin-bottom: 3rem;">
+                    Fique por dentro das novidades e acontecimentos da nossa universidade
+                </p>
+                <div class="news-grid" id="news-grid">
+                    <!-- Notícias serão carregadas dinamicamente -->
+                    <div class="loading-placeholder">
+                        <div class="loading"></div>
+                        <p>Carregando notícias...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Events Section -->
+        <section id="events" class="section events-section" style="display: none;">
+            <div class="container">
+                <h2>Próximos Eventos</h2>
+                <p class="text-center" style="color: var(--gray-600); font-size: 1.125rem; margin-bottom: 3rem;">
+                    Participe dos nossos eventos e enriqueça sua experiência acadêmica
+                </p>
+                <div class="events-grid" id="events-grid">
+                    <!-- Eventos serão carregados dinamicamente -->
+                    <div class="loading-placeholder">
+                        <div class="loading"></div>
+                        <p>Carregando eventos...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="section contact-section" style="display: none;">
+            <div class="container">
+                <h2>Entre em Contato</h2>
+                <p class="text-center" style="color: var(--gray-600); font-size: 1.125rem; margin-bottom: 3rem;">
+                    Estamos aqui para ajudar. Entre em contato conosco através dos canais abaixo
+                </p>
+                <div class="contact-content">
+                    <div class="contact-info">
+                        <div class="contact-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <div>
+                                <h4>Endereço</h4>
+                                <p>Rua da Universidade, 123<br>1000-001 Lisboa, Portugal</p>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-phone"></i>
+                            <div>
+                                <h4>Telefone</h4>
+                                <p>+351 21 123 4567</p>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-envelope"></i>
+                            <div>
+                                <h4>Email</h4>
+                                <p>info@universidade.pt</p>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-clock"></i>
+                            <div>
+                                <h4>Horário de Atendimento</h4>
+                                <p>Segunda a Sexta: 8h às 18h<br>Sábado: 9h às 13h</p>
+                            </div>
+                        </div>
+                    </div>
+                    <form class="contact-form" id="contact-form">
+                        <h3 style="margin-bottom: 1.5rem; color: var(--gray-900);">Envie uma Mensagem</h3>
+                        <div class="form-group">
+                            <label for="nome">Nome Completo</label>
+                            <input type="text" id="nome" name="nome" required placeholder="Seu nome completo">
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="email" required placeholder="seu@email.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="assunto">Assunto</label>
+                            <input type="text" id="assunto" name="assunto" placeholder="Assunto da mensagem">
+                        </div>
+                        <div class="form-group">
+                            <label for="mensagem">Mensagem</label>
+                            <textarea id="mensagem" name="mensagem" rows="5" required placeholder="Escreva sua mensagem aqui..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i>
+                            Enviar Mensagem
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admin Section -->
+        <section id="admin" class="section admin-section" style="display: none;">
+            <div class="container">
+                <div class="admin-login" id="admin-login">
+                    <h2>Área Administrativa</h2>
+                    <p class="text-center" style="color: var(--gray-600); margin-bottom: 2rem;">
+                        Acesso restrito para administradores do sistema
+                    </p>
+                    <form class="login-form" id="login-form">
+                        <div class="form-group">
+                            <label for="admin-email">
+                                <i class="fas fa-envelope"></i>
+                                Email
+                            </label>
+                            <input type="email" id="admin-email" name="email" required placeholder="admin@universidade.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="admin-password">
+                                <i class="fas fa-lock"></i>
+                                Senha
+                            </label>
+                            <input type="password" id="admin-password" name="senha" required placeholder="••••••••">
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">
+                            <i class="fas fa-sign-in-alt"></i>
+                            Entrar no Sistema
+                        </button>
+                    </form>
+                </div>
+                <div class="admin-dashboard" id="admin-dashboard" style="display: none;">
+                    <div class="admin-nav">
+                        <button class="admin-nav-btn active" onclick="showAdminSection('dashboard')">
+                            <i class="fas fa-chart-line"></i>
+                            Dashboard
+                        </button>
+                        <button class="admin-nav-btn" onclick="showAdminSection('manage-news')">
+                            <i class="fas fa-newspaper"></i>
+                            Notícias
+                        </button>
+                        <button class="admin-nav-btn" onclick="showAdminSection('manage-events')">
+                            <i class="fas fa-calendar-alt"></i>
+                            Eventos
+                        </button>
+                        <button class="admin-nav-btn" onclick="showAdminSection('manage-courses')">
+                            <i class="fas fa-graduation-cap"></i>
+                            Cursos
+                        </button>
+                        <button class="admin-nav-btn" onclick="showAdminSection('manage-applications')">
+                            <i class="fas fa-user-graduate"></i>
+                            Candidaturas
+                        </button>
+                        <button class="admin-nav-btn" onclick="showAdminSection('manage-contacts')">
+                            <i class="fas fa-envelope"></i>
+                            Contatos
+                        </button>
+                        <button class="admin-nav-btn logout-btn" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i>
+                            Sair
+                        </button>
+                    </div>
+                    <div class="admin-content">
+                        <div id="admin-dashboard-content" class="admin-section-content">
+                            <h3>
+                                <i class="fas fa-chart-line"></i>
+                                Dashboard Administrativo
+                            </h3>
+                            <div class="dashboard-stats" id="dashboard-stats">
+                                <!-- Estatísticas serão carregadas dinamicamente -->
+                                <div class="loading-placeholder">
+                                    <div class="loading"></div>
+                                    <p>Carregando estatísticas...</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="admin-manage-news" class="admin-section-content" style="display: none;">
+                            <h3>
+                                <i class="fas fa-newspaper"></i>
+                                Gestão de Notícias
+                            </h3>
+                            <button class="btn btn-primary" onclick="showNewsForm()">
+                                <i class="fas fa-plus"></i>
+                                Nova Notícia
+                            </button>
+                            <div id="news-list">
+                                <!-- Lista de notícias será carregada dinamicamente -->
+                            </div>
+                        </div>
+                        <div id="admin-manage-events" class="admin-section-content" style="display: none;">
+                            <h3>
+                                <i class="fas fa-calendar-alt"></i>
+                                Gestão de Eventos
+                            </h3>
+                            <button class="btn btn-primary" onclick="showEventForm()">
+                                <i class="fas fa-plus"></i>
+                                Novo Evento
+                            </button>
+                            <div id="events-list">
+                                <!-- Lista de eventos será carregada dinamicamente -->
+                            </div>
+                        </div>
+                        <div id="admin-manage-courses" class="admin-section-content" style="display: none;">
+                            <h3>
+                                <i class="fas fa-graduation-cap"></i>
+                                Gestão de Cursos
+                            </h3>
+                            <button class="btn btn-primary" onclick="showCourseForm()">
+                                <i class="fas fa-plus"></i>
+                                Novo Curso
+                            </button>
+                            <div id="courses-list">
+                                <!-- Lista de cursos será carregada dinamicamente -->
+                            </div>
+                        </div>
+                        <div id="admin-manage-applications" class="admin-section-content" style="display: none;">
+                            <h3>
+                                <i class="fas fa-user-graduate"></i>
+                                Gestão de Candidaturas
+                            </h3>
+                            <div id="applications-list">
+                                <!-- Lista de candidaturas será carregada dinamicamente -->
+                            </div>
+                        </div>
+                        <div id="admin-manage-contacts" class="admin-section-content" style="display: none;">
+                            <h3>
+                                <i class="fas fa-envelope"></i>
+                                Gestão de Contatos
+                            </h3>
+                            <div id="contacts-list">
+                                <!-- Lista de contatos será carregada dinamicamente -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>
+                        <i class="fas fa-university"></i>
+                        Universidade
+                    </h4>
+                    <p>Excelência em educação desde 1970. Formando líderes e transformando o futuro através do conhecimento e da inovação.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>
+                        <i class="fas fa-link"></i>
+                        Links Rápidos
+                    </h4>
+                    <ul>
+                        <li><a href="#home">Início</a></li>
+                        <li><a href="#about">Sobre</a></li>
+                        <li><a href="#courses">Cursos</a></li>
+                        <li><a href="#news">Notícias</a></li>
+                        <li><a href="#events">Eventos</a></li>
+                        <li><a href="#contact">Contato</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>
+                        <i class="fas fa-phone"></i>
+                        Contato
+                    </h4>
+                    <p><i class="fas fa-envelope"></i> info@universidade.pt</p>
+                    <p><i class="fas fa-phone"></i> +351 21 123 4567</p>
+                    <p><i class="fas fa-map-marker-alt"></i> Lisboa, Portugal</p>
+                </div>
+                <div class="footer-section">
+                    <h4>
+                        <i class="fas fa-share-alt"></i>
+                        Redes Sociais
+                    </h4>
+                    <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                        <a href="#" style="color: var(--gray-400); font-size: 1.5rem; transition: color 0.2s;">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        <a href="#" style="color: var(--gray-400); font-size: 1.5rem; transition: color 0.2s;">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" style="color: var(--gray-400); font-size: 1.5rem; transition: color 0.2s;">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" style="color: var(--gray-400); font-size: 1.5rem; transition: color 0.2s;">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 Universidade. Todos os direitos reservados. | Desenvolvido com ❤️ para a educação</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modals -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modal-body">
+                <!-- Conteúdo do modal será inserido aqui -->
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+

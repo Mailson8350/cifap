@@ -85,6 +85,15 @@ const Layout = ({ children }: LayoutProps) => {
     loadPublicTheme();
   }, []);
 
+  const resolveLogoUrl = (logo?: string | null) => {
+    if (!logo) return null;
+    if (/^https?:\/\//i.test(logo) || logo.startsWith('data:')) {
+      return logo;
+    }
+    const normalized = logo.startsWith('/') ? logo : `/${logo}`;
+    return `${getBackendOrigin()}${normalized}`;
+  };
+
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
   const toggleDropdown = () => setIsDropdownOpen(!isDropdownOpen);
 
@@ -111,43 +120,43 @@ const Layout = ({ children }: LayoutProps) => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="text-white shadow-lg" style={{ backgroundColor: 'var(--brand-primary, #1e3a8a)' }}>
+      <header className="text-white shadow-lg sticky top-0 z-50" style={{ backgroundColor: 'var(--brand-primary, #1e3a8a)' }}>
         {/* Main Navigation */}
-        <nav className="container mx-auto px-4 py-4">
-          <div className="flex justify-between items-center">
+        <nav className="container mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+          <div className="flex justify-between items-center gap-4">
             {/* Logo */}
-            <Link to="/" className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center overflow-hidden">
-                {theme?.logo ? (
-                  <img src={theme.logo.startsWith('/uploads') ? `${getBackendOrigin()}${theme.logo}` : theme.logo} alt="Logo" className="max-w-full max-h-full object-contain" />
+            <Link to="/" className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+                {resolveLogoUrl(theme?.logo) ? (
+                  <img src={resolveLogoUrl(theme?.logo) ?? ''} alt="Logo" className="max-w-full max-h-full object-contain" />
                 ) : (
-                  <span className="font-bold text-xl" style={{ color: 'var(--text-primary, #111827)' }}>
+                  <span className="font-bold text-lg sm:text-xl" style={{ color: 'var(--text-primary, #111827)' }}>
                     {institutionalInfo?.institution_acronym || 'SOS'}
                   </span>
                 )}
               </div>
-              <div>
-                <h1 className="text-xl font-bold">
+              <div className="min-w-0 hidden sm:block">
+                <h1 className="text-base sm:text-lg lg:text-xl font-bold truncate">
                   {institutionalInfo?.institution_name || 'Liceu Politécnico SOS'}
                 </h1>
-                <p className="text-xs" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                <p className="text-xs hidden lg:block" style={{ color: 'rgba(255,255,255,0.8)' }}>
                   {institutionalInfo?.institution_subtitle || 'Sistema de Orientação e Suporte'}
                 </p>
               </div>
             </Link>
 
             {/* Desktop Menu */}
-            <div className="hidden lg:flex items-center space-x-8">
-              <Link to="/" className="transition-colors font-medium hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
+            <div className="hidden lg:flex items-center space-x-4 xl:space-x-6 flex-1 justify-end">
+              <Link to="/" className="transition-colors font-medium whitespace-nowrap hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
                 Início
               </Link>
-              <Link to="/sobre" className="transition-colors font-medium hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
+              <Link to="/sobre" className="transition-colors font-medium whitespace-nowrap hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
                 Sobre Nós
               </Link>
               
               {/* Cursos Dropdown */}
               <div className="relative group">
-                <button className="flex items-center space-x-1 transition-colors font-medium hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
+                <button className="flex items-center space-x-1 transition-colors font-medium whitespace-nowrap hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
                   <span>Cursos</span>
                   <ChevronDown className="w-4 h-4" />
                 </button>
@@ -195,7 +204,7 @@ const Layout = ({ children }: LayoutProps) => {
                             <Link 
                               key={course.id}
                               to={`/cursos/${course.id}`}
-                              className="block px-4 py-2 text-sm hover:bg-[color-mix(in_srgb,var(--brand-primary)_10%,white)]"
+                              className="block px-4 py-2 text-sm hover:bg-[color-mix(in_srgb,var(--brand-primary)_10%,white)] transition-colors duration-150"
                             >
                               {course.nome}
                             </Link>
@@ -220,7 +229,7 @@ const Layout = ({ children }: LayoutProps) => {
                               <Link 
                                 key={course.id}
                                 to={`/cursos/${course.id}`}
-                                className="block px-4 py-2 text-sm hover:bg-[color-mix(in_srgb,var(--brand-primary)_10%,white)]"
+                                className="block px-4 py-2 text-sm hover:bg-[color-mix(in_srgb,var(--brand-primary)_10%,white)] transition-colors duration-150"
                               >
                                 {course.nome}
                               </Link>
@@ -251,31 +260,32 @@ const Layout = ({ children }: LayoutProps) => {
                 </div>
               </div>
 
-              <Link to="/admissoes" className="transition-colors font-medium" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              <Link to="/admissoes" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
                 Admissões
               </Link>
-              <Link to="/noticias" className="transition-colors font-medium" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              <Link to="/noticias" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
                 Notícias
               </Link>
-              <Link to="/eventos" className="transition-colors font-medium" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              <Link to="/eventos" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
                 Eventos
               </Link>
-              <Link to="/galeria" className="transition-colors font-medium" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              <Link to="/galeria" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
                 Galeria
               </Link>
-              <Link to="/testemunhos" className="transition-colors font-medium" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              <Link to="/testemunhos" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
                 Testemunhos
               </Link>
-              <Link to="/contacto" className="transition-colors font-medium" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              <Link to="/boletim" className="transition-colors font-medium whitespace-nowrap hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
+                Boletim
+              </Link>
+              <Link to="/contacto" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
                 Contactos
               </Link>
             </div>
 
-
-
             {/* Mobile Menu Button */}
             <button 
-              className="lg:hidden p-2"
+              className="lg:hidden p-2 flex-shrink-0"
               onClick={toggleMenu}
               aria-label="Toggle menu"
             >
@@ -285,17 +295,18 @@ const Layout = ({ children }: LayoutProps) => {
 
           {/* Mobile Menu */}
           {isMenuOpen && (
-            <div className="lg:hidden mt-4 pb-4 border-t" style={{ borderColor: 'var(--brand-primary, #1e3a8a)' }}>
-              <div className="flex flex-col space-y-4 pt-4">
-                <Link to="/" className="hover:text-blue-200 transition-colors">Início</Link>
-                <Link to="/sobre" className="hover:text-blue-200 transition-colors">Sobre Nós</Link>
-                <Link to="/cursos" className="hover:text-blue-200 transition-colors">Cursos</Link>
-                <Link to="/admissoes" className="hover:text-blue-200 transition-colors">Admissões</Link>
-                <Link to="/noticias" className="hover:text-blue-200 transition-colors">Notícias</Link>
-                <Link to="/eventos" className="hover:text-blue-200 transition-colors">Eventos</Link>
-                <Link to="/galeria" className="hover:text-blue-200 transition-colors">Galeria</Link>
-                <Link to="/testemunhos" className="hover:text-blue-200 transition-colors">Testemunhos</Link>
-                <Link to="/contacto" className="hover:text-blue-200 transition-colors">Contactos</Link>
+            <div className="lg:hidden mt-4 pb-4 border-t animate-in slide-in-from-top-2" style={{ borderColor: 'rgba(255,255,255,0.2)' }}>
+              <div className="flex flex-col space-y-3 pt-4">
+                <Link to="/" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Início</Link>
+                <Link to="/sobre" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Sobre Nós</Link>
+                <Link to="/cursos" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Cursos</Link>
+                <Link to="/admissoes" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Admissões</Link>
+                <Link to="/noticias" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Notícias</Link>
+                <Link to="/eventos" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Eventos</Link>
+                <Link to="/galeria" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Galeria</Link>
+                <Link to="/testemunhos" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Testemunhos</Link>
+                <Link to="/boletim" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Boletim</Link>
+                <Link to="/contacto" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Contactos</Link>
               </div>
             </div>
           )}
@@ -308,8 +319,8 @@ const Layout = ({ children }: LayoutProps) => {
 
       <footer className="text-white" style={{ backgroundColor: 'var(--brand-secondary, #7c3aed)' }}>
         {/* Main Footer */}
-        <div className="container mx-auto px-4 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
             {/* Institucional */}
             <div>
               <h3 className="text-lg font-semibold mb-4" style={{ color: 'color-mix(in srgb, var(--brand-secondary) 75%, white)' }}>Institucional</h3>
@@ -338,6 +349,7 @@ const Layout = ({ children }: LayoutProps) => {
                 <li><Link to="/noticias" className="hover:text-blue-200 transition-colors">Notícias</Link></li>
                 <li><Link to="/eventos" className="hover:text-blue-200 transition-colors">Eventos</Link></li>
                 <li><Link to="/testemunhos" className="hover:text-blue-200 transition-colors">Testemunhos</Link></li>
+                <li><Link to="/boletim" className="hover:text-blue-200 transition-colors">Boletim</Link></li>
                 <li><Link to="/contacto" className="hover:text-blue-200 transition-colors">Contactos</Link></li>
               </ul>
             </div>

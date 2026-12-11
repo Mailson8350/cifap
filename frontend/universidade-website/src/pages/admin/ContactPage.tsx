@@ -44,6 +44,9 @@ const ContactPage = () => {
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailResponses, setEmailResponses] = useState<EmailResponse[]>([]);
   const [showResponsesModal, setShowResponsesModal] = useState(false);
+  const [sortField, setSortField] = useState<'status' | 'name' | 'email' | 'subject' | 'date'>('date');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [mobileActionsOpenId, setMobileActionsOpenId] = useState<number | null>(null);
 
   useEffect(() => {
     fetchMessages();
@@ -157,7 +160,54 @@ const ContactPage = () => {
     const matchesStatus = statusFilter === 'all' || message.status === statusFilter;
     
     return matchesSearch && matchesStatus;
+  }).sort((a, b) => {
+    const dir = sortDirection === 'asc' ? 1 : -1;
+
+    if (sortField === 'date') {
+      const dateA = new Date(a.created_at).getTime();
+      const dateB = new Date(b.created_at).getTime();
+      // Unread sempre primeiro quando datas iguais
+      if (dateA === dateB) {
+        if (a.status === 'novo' && b.status !== 'novo') return -1;
+        if (b.status === 'novo' && a.status !== 'novo') return 1;
+      }
+      return (dateA - dateB) * dir;
+    }
+
+    if (sortField === 'status') {
+      const priority = (status: string) => {
+        if (status === 'novo') return 0;
+        if (status === 'lido') return 1;
+        if (status === 'respondido') return 2;
+        if (status === 'arquivado') return 3;
+        return 4;
+      };
+      return (priority(a.status) - priority(b.status)) * dir;
+    }
+
+    const getField = (m: ContactMessage) => {
+      if (sortField === 'name') return m.name.toLowerCase();
+      if (sortField === 'email') return m.email.toLowerCase();
+      if (sortField === 'subject') return m.subject.toLowerCase();
+      return '';
+    };
+
+    const fieldA = getField(a);
+    const fieldB = getField(b);
+
+    if (fieldA < fieldB) return -1 * dir;
+    if (fieldA > fieldB) return 1 * dir;
+    return 0;
   });
+
+  const handleSort = (field: 'status' | 'name' | 'email' | 'subject' | 'date') => {
+    if (sortField === field) {
+      setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortField(field);
+      setSortDirection(field === 'date' ? 'desc' : 'asc');
+    }
+  };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -677,24 +727,242 @@ const ContactPage = () => {
             <p className="text-gray-600">Nenhuma mensagem encontrada</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+          <>
+            {/* Lista mobile (sem scroll horizontal) */}
+            <div className="md:hidden divide-y divide-gray-200">
+              {filteredMessages.map((message) => (
+                <div
+                  key={message.id}
+                  className={`p-4 space-y-3 ${message.status === 'novo' ? 'bg-blue-50' : 'bg-white'}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        {getStatusIcon(message.status)}
+                        <span
+                          className={`px-2 py-0.5 text-xs font-medium rounded-full ${getStatusColor(
+                            message.status
+                          )}`}
+                        >
+                          {getStatusText(message.status)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <User className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                        <p className="text-sm font-semibold text-gray-900 truncate">
+                          {message.name}
+                        </p>
+                      </div>
+                      <p className="text-xs text-gray-600 truncate">{message.email}</p>
+                      {message.phone && (
+                        <p className="text-xs text-gray-500 mt-0.5 truncate">
+                          {message.phone}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-1 flex-shrink-0 text-right">
+                      <span className="text-xs text-gray-500">
+                        {new Date(message.created_at).toLocaleDateString('pt-PT')}
+                      </span>
+                      <span className="text-[11px] text-gray-400">
+                        ID #{message.id}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMobileActionsOpenId(prev =>
+                            prev === message.id ? null : message.id
+                          )
+                        }
+                        className="mt-1 inline-flex items-center justify-center p-1 rounded-full text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                        aria-label="Mais ações"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-medium text-gray-700 uppercase mb-0.5">
+                      Assunto
+                    </p>
+                    <p className="text-sm text-gray-900 line-clamp-2">
+                      {message.subject}
+                    </p>
+                  </div>
+
+                  {mobileActionsOpenId === message.id && (
+                    <div className="mt-2 border-t border-gray-200 pt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => {
+                          handleViewMessage(message);
+                          setMobileActionsOpenId(null);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-700 bg-blue-50 rounded-full"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        Ver detalhes
+                      </button>
+
+                      {message.status === 'novo' && (
+                        <button
+                          onClick={async () => {
+                            await handleStatusChange(message.id, 'lido');
+                            setMobileActionsOpenId(null);
+                          }}
+                          disabled={actionLoading === message.id}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-700 bg-blue-50 rounded-full disabled:opacity-50"
+                        >
+                          <CheckCircle className="w-3.5 h-3.5" />
+                          Marcar lida
+                        </button>
+                      )}
+
+                      {message.status !== 'respondido' && (
+                        <button
+                          onClick={async () => {
+                            await handleStatusChange(message.id, 'respondido');
+                            setMobileActionsOpenId(null);
+                          }}
+                          disabled={actionLoading === message.id}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-green-700 bg-green-50 rounded-full disabled:opacity-50"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          Respondida
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => {
+                          handleWhatsApp(message);
+                          setMobileActionsOpenId(null);
+                        }}
+                        disabled={!message.phone}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-green-700 bg-green-50 rounded-full disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <PhoneCall className="w-3.5 h-3.5" />
+                        WhatsApp
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          handleOpenEmailModal(message);
+                          setMobileActionsOpenId(null);
+                        }}
+                        disabled={actionLoading === message.id}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-purple-700 bg-purple-50 rounded-full disabled:opacity-50"
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        Email
+                      </button>
+
+                      <button
+                        onClick={async () => {
+                          await handleViewEmailResponses(message.id);
+                          setMobileActionsOpenId(null);
+                        }}
+                        disabled={actionLoading === message.id}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 rounded-full disabled:opacity-50"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        Histórico
+                      </button>
+
+                      {message.status !== 'arquivado' && (
+                        <button
+                          onClick={async () => {
+                            await handleStatusChange(message.id, 'arquivado');
+                            setMobileActionsOpenId(null);
+                          }}
+                          disabled={actionLoading === message.id}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-full disabled:opacity-50"
+                        >
+                          <Archive className="w-3.5 h-3.5" />
+                          Arquivar
+                        </button>
+                      )}
+
+                      <button
+                        onClick={async () => {
+                          await handleDeleteMessage(message.id);
+                          setMobileActionsOpenId(null);
+                        }}
+                        disabled={actionLoading === message.id}
+                        className="inline-flex items-center gap-1 ml-auto px-2 py-1 text-xs font-medium text-red-700 bg-red-50 rounded-full disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Tabela desktop (sem scroll horizontal em telas grandes) */}
+            <div className="hidden md:block">
+              <table className="min-w-full table-fixed divide-y divide-gray-200">
+              <thead className="bg-gray-50 sticky top-0 z-10">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
+                    <button
+                      type="button"
+                      onClick={() => handleSort('status')}
+                      className="inline-flex items-center gap-1 hover:text-gray-700"
+                    >
+                      Status
+                      {sortField === 'status' && (
+                        <span className="text-[10px]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Nome
+                    <button
+                      type="button"
+                      onClick={() => handleSort('name')}
+                      className="inline-flex items-center gap-1 hover:text-gray-700"
+                    >
+                      Nome
+                      {sortField === 'name' && (
+                        <span className="text-[10px]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Email
+                    <button
+                      type="button"
+                      onClick={() => handleSort('email')}
+                      className="inline-flex items-center gap-1 hover:text-gray-700"
+                    >
+                      Email
+                      {sortField === 'email' && (
+                        <span className="text-[10px]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Assunto
+                    <button
+                      type="button"
+                      onClick={() => handleSort('subject')}
+                      className="inline-flex items-center gap-1 hover:text-gray-700"
+                    >
+                      Assunto
+                      {sortField === 'subject' && (
+                        <span className="text-[10px]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Data
+                    <button
+                      type="button"
+                      onClick={() => handleSort('date')}
+                      className="inline-flex items-center gap-1 hover:text-gray-700"
+                    >
+                      Data
+                      {sortField === 'date' && (
+                        <span className="text-[10px]">{sortDirection === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </button>
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Ações
@@ -737,90 +1005,134 @@ const ContactPage = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex space-x-2">
+                      <div className="relative inline-block text-left">
                         <button
-                          onClick={() => handleViewMessage(message)}
-                          className="text-blue-600 hover:text-blue-900 p-1"
-                          title="Ver detalhes"
+                          type="button"
+                          onClick={() =>
+                            setMobileActionsOpenId(prev =>
+                              prev === message.id ? null : message.id
+                            )
+                          }
+                          className="p-2 rounded-full text-gray-500 hover:text-gray-700 hover:bg-gray-100 focus:outline-none"
+                          aria-label="Mais ações"
                         >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        
-                        {message.status === 'novo' && (
-                          <button
-                            onClick={() => handleStatusChange(message.id, 'lido')}
-                            disabled={actionLoading === message.id}
-                            className="text-blue-600 hover:text-blue-900 p-1 disabled:opacity-50"
-                            title="Marcar como lida"
-                          >
-                            <CheckCircle className="w-4 h-4" />
-                          </button>
-                        )}
-                        
-                        {message.status !== 'respondido' && (
-                          <button
-                            onClick={() => handleStatusChange(message.id, 'respondido')}
-                            disabled={actionLoading === message.id}
-                            className="text-green-600 hover:text-green-900 p-1 disabled:opacity-50"
-                            title="Marcar como respondida"
-                          >
-                            <MessageSquare className="w-4 h-4" />
-                          </button>
-                        )}
-                        
-                        <button
-                          onClick={() => handleWhatsApp(message)}
-                          disabled={!message.phone}
-                          className="text-green-500 hover:text-green-700 p-1 disabled:opacity-40 disabled:cursor-not-allowed"
-                          title={message.phone ? 'Responder por WhatsApp' : 'Número de WhatsApp não informado'}
-                        >
-                          <PhoneCall className="w-4 h-4" />
+                          <MoreVertical className="w-4 h-4" />
                         </button>
 
-                        {message.status !== 'arquivado' && (
-                          <button
-                            onClick={() => handleStatusChange(message.id, 'arquivado')}
-                            disabled={actionLoading === message.id}
-                            className="text-gray-600 hover:text-gray-900 p-1 disabled:opacity-50"
-                            title="Arquivar"
-                          >
-                            <Archive className="w-4 h-4" />
-                          </button>
+                        {mobileActionsOpenId === message.id && (
+                          <div className="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white border border-gray-200 z-20">
+                            <div className="py-1 text-xs">
+                              <button
+                                onClick={() => {
+                                  handleViewMessage(message);
+                                  setMobileActionsOpenId(null);
+                                }}
+                                className="w-full px-3 py-2 flex items-center gap-2 text-left text-gray-700 hover:bg-gray-50"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                Ver detalhes
+                              </button>
+
+                              {message.status === 'novo' && (
+                                <button
+                                  onClick={async () => {
+                                    await handleStatusChange(message.id, 'lido');
+                                    setMobileActionsOpenId(null);
+                                  }}
+                                  disabled={actionLoading === message.id}
+                                  className="w-full px-3 py-2 flex items-center gap-2 text-left text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                                >
+                                  <CheckCircle className="w-3.5 h-3.5" />
+                                  Marcar como lida
+                                </button>
+                              )}
+
+                              {message.status !== 'respondido' && (
+                                <button
+                                  onClick={async () => {
+                                    await handleStatusChange(message.id, 'respondido');
+                                    setMobileActionsOpenId(null);
+                                  }}
+                                  disabled={actionLoading === message.id}
+                                  className="w-full px-3 py-2 flex items-center gap-2 text-left text-green-700 hover:bg-green-50 disabled:opacity-50"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5" />
+                                  Marcar como respondida
+                                </button>
+                              )}
+
+                              <button
+                                onClick={() => {
+                                  handleWhatsApp(message);
+                                  setMobileActionsOpenId(null);
+                                }}
+                                disabled={!message.phone}
+                                className="w-full px-3 py-2 flex items-center gap-2 text-left text-green-700 hover:bg-green-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                <PhoneCall className="w-3.5 h-3.5" />
+                                WhatsApp
+                              </button>
+
+                              {message.status !== 'arquivado' && (
+                                <button
+                                  onClick={async () => {
+                                    await handleStatusChange(message.id, 'arquivado');
+                                    setMobileActionsOpenId(null);
+                                  }}
+                                  disabled={actionLoading === message.id}
+                                  className="w-full px-3 py-2 flex items-center gap-2 text-left text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                  <Archive className="w-3.5 h-3.5" />
+                                  Arquivar
+                                </button>
+                              )}
+
+                              <button
+                                onClick={() => {
+                                  handleOpenEmailModal(message);
+                                  setMobileActionsOpenId(null);
+                                }}
+                                disabled={actionLoading === message.id}
+                                className="w-full px-3 py-2 flex items-center gap-2 text-left text-purple-700 hover:bg-purple-50 disabled:opacity-50"
+                              >
+                                <Mail className="w-3.5 h-3.5" />
+                                Responder por email
+                              </button>
+
+                              <button
+                                onClick={async () => {
+                                  await handleViewEmailResponses(message.id);
+                                  setMobileActionsOpenId(null);
+                                }}
+                                disabled={actionLoading === message.id}
+                                className="w-full px-3 py-2 flex items-center gap-2 text-left text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                Ver respostas de email
+                              </button>
+
+                              <button
+                                onClick={async () => {
+                                  await handleDeleteMessage(message.id);
+                                  setMobileActionsOpenId(null);
+                                }}
+                                disabled={actionLoading === message.id}
+                                className="w-full px-3 py-2 flex items-center gap-2 text-left text-red-700 hover:bg-red-50 disabled:opacity-50"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Eliminar
+                              </button>
+                            </div>
+                          </div>
                         )}
-                        
-                                                 <button
-                           onClick={() => handleOpenEmailModal(message)}
-                           disabled={actionLoading === message.id}
-                           className="text-purple-600 hover:text-purple-900 p-1 disabled:opacity-50"
-                           title="Responder por email"
-                         >
-                           <Mail className="w-4 h-4" />
-                         </button>
-                         
-                         <button
-                           onClick={() => handleViewEmailResponses(message.id)}
-                           disabled={actionLoading === message.id}
-                           className="text-indigo-600 hover:text-indigo-900 p-1 disabled:opacity-50"
-                           title="Ver respostas de email"
-                         >
-                           <MessageSquare className="w-4 h-4" />
-                         </button>
-                         
-                         <button
-                           onClick={() => handleDeleteMessage(message.id)}
-                           disabled={actionLoading === message.id}
-                           className="text-red-600 hover:text-red-900 p-1 disabled:opacity-50"
-                           title="Eliminar"
-                         >
-                           <Trash2 className="w-4 h-4" />
-                         </button>
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

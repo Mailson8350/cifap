@@ -14,3 +14,4 @@ export { themeService } from './themeService';
 export { institutionService } from './institutionService';
 export { tenantService } from './tenantService';
 export { settingsService } from './settingsService';
+export { boletimService } from './boletimService';

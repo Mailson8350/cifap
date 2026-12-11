@@ -5,6 +5,7 @@ import { courseService, Course } from '../../lib/api/courseService';
 import ApplicationsAnalytics from '../../components/admin/ApplicationsAnalytics';
 import DocumentViewer from '../../components/admin/DocumentViewer';
 import PDFGenerator from '../../components/admin/PDFGenerator';
+import GenerateNewsFromApproved from '../../components/admin/GenerateNewsFromApproved';
 import { 
   Search, 
   Filter, 
@@ -25,7 +26,8 @@ import {
   ChevronDown,
   Calendar,
   BookOpen,
-  Layers
+  Layers,
+  Newspaper
 } from 'lucide-react';
 
 const ApplicationsPage = () => {
@@ -51,6 +53,7 @@ const ApplicationsPage = () => {
     name: string;
   } | null>(null);
   const [showPDFGenerator, setShowPDFGenerator] = useState(false);
+  const [showNewsGenerator, setShowNewsGenerator] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -349,7 +352,44 @@ const ApplicationsPage = () => {
     }
   };
 
+  // Obter candidaturas aprovadas selecionadas
+  const getSelectedApprovedApplications = (): Application[] => {
+    const filtered = getFilteredApplications();
+    const approved = filtered.filter(app => app.status === 'aprovada');
+    
+    if (selectedApplications.length > 0) {
+      // Retornar apenas os selecionados que são aprovados
+      return approved.filter(app => selectedApplications.includes(app.id));
+    }
+    
+    // Se nenhum selecionado, retornar todos os aprovados filtrados
+    return approved;
+  };
+
+  const handleGenerateNews = () => {
+    const approved = getSelectedApprovedApplications();
+    
+    if (approved.length === 0) {
+      alert('Selecione pelo menos uma candidatura aprovada para gerar a notícia.');
+      return;
+    }
+    
+    // Se há seleção, usar apenas selecionados; senão, usar todos os aprovados filtrados
+    setShowNewsGenerator(true);
+  };
+
+  const handleNewsGenerated = (newsId: number) => {
+    setShowNewsGenerator(false);
+    setSelectedApplications([]);
+    setShowBulkActions(false);
+    alert(`Notícia criada com sucesso! ID: ${newsId}`);
+    // Opcional: redirecionar para edição da notícia
+    // navigate(`/admin/noticias/edit/${newsId}`);
+  };
+
   const filteredApplications = getFilteredApplications();
+  const approvedCount = filteredApplications.filter(app => app.status === 'aprovada').length;
+  const selectedApprovedCount = getSelectedApprovedApplications().length;
 
   if (loading) {
     return (
@@ -380,6 +420,22 @@ const ApplicationsPage = () => {
           </button>
           
           <div className="flex gap-2">
+            {approvedCount > 0 && (
+              <button
+                onClick={handleGenerateNews}
+                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2"
+                title="Gerar Notícia com Lista de Aprovados"
+              >
+                <Newspaper className="w-4 h-4" />
+                Gerar Notícia
+                {selectedApprovedCount > 0 && (
+                  <span className="bg-indigo-700 px-2 py-0.5 rounded text-xs">
+                    ({selectedApprovedCount})
+                  </span>
+                )}
+              </button>
+            )}
+            
             <button
               onClick={() => generatePDF('list')}
               className="bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
@@ -616,13 +672,28 @@ const ApplicationsPage = () => {
         {/* Ações em Lote */}
         {showBulkActions && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-4">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium text-blue-800">
                   {selectedApplications.length} candidatura(s) selecionada(s)
                 </span>
+                {selectedApprovedCount > 0 && (
+                  <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+                    {selectedApprovedCount} aprovada(s)
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                {selectedApprovedCount > 0 && (
+                  <button
+                    onClick={handleGenerateNews}
+                    className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2"
+                    title="Gerar notícia com candidatos aprovados selecionados"
+                  >
+                    <Newspaper className="w-4 h-4" />
+                    Gerar Notícia ({selectedApprovedCount})
+                  </button>
+                )}
                 <button
                   onClick={() => handleBulkStatusChange('aprovada')}
                   disabled={updatingStatus === -1}
@@ -657,6 +728,37 @@ const ApplicationsPage = () => {
                   Cancelar
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dica para Gerar Notícia */}
+        {approvedCount > 0 && !showBulkActions && (
+          <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4 mt-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Newspaper className="w-5 h-5 text-indigo-600" />
+                <div>
+                  <p className="text-sm font-medium text-indigo-900">
+                    {approvedCount} candidatura(s) aprovada(s) disponível(is)
+                  </p>
+                  <p className="text-xs text-indigo-700 mt-1">
+                    Selecione as candidaturas aprovadas e clique em "Gerar Notícia" para criar uma notícia com a lista
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  // Filtrar apenas aprovados e selecionar todos
+                  const approved = filteredApplications.filter(app => app.status === 'aprovada');
+                  setSelectedApplications(approved.map(app => app.id));
+                  setShowBulkActions(true);
+                }}
+                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 text-sm"
+              >
+                <Newspaper className="w-4 h-4" />
+                Selecionar Todos Aprovados
+              </button>
             </div>
           </div>
         )}
@@ -851,6 +953,14 @@ const ApplicationsPage = () => {
           onClose={handleCloseDocumentViewer}
         />
       )}
+
+      {/* Generate News Modal */}
+      <GenerateNewsFromApproved
+        applications={getSelectedApprovedApplications()}
+        isOpen={showNewsGenerator}
+        onClose={() => setShowNewsGenerator(false)}
+        onSuccess={handleNewsGenerated}
+      />
     </div>
   );
 };

@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { newsService, News as BackendNews } from '../../lib/api/newsService';
 import RichTextEditor from '../../components/RichTextEditor';
 import { resolveMediaUrl } from '../../lib/utils';
+import { uploadAnyImage } from '../../lib/api/galleryService';
+import { UploadCloud, ImageOff } from 'lucide-react';
 
 interface News {
   id: number;
@@ -232,6 +234,7 @@ const NewsFormPage = () => {
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -265,6 +268,40 @@ const NewsFormPage = () => {
       setLoading(false);
     }
   };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploadingImage(true);
+      const url = await uploadAnyImage(file);
+      if (!url) {
+        throw new Error('Não foi possível obter o caminho da imagem.');
+      }
+      setFormData(prev => ({
+        ...prev,
+        imagem_url: url
+      }));
+    } catch (error: any) {
+      console.error('Erro ao enviar imagem da notícia:', error);
+      alert(error?.message || 'Falha ao fazer upload da imagem. Tente novamente.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setFormData(prev => ({
+      ...prev,
+      imagem_url: ''
+    }));
+  };
+
+  const previewImageUrl = formData.imagem_url
+    ? resolveMediaUrl(formData.imagem_url) || formData.imagem_url
+    : '';
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -381,17 +418,72 @@ const NewsFormPage = () => {
             </div>
 
             <div>
-              <label htmlFor="imagem_url" className="block text-sm font-medium text-gray-700 mb-1">
-                URL da Imagem
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Imagem da Notícia
               </label>
-              <input
-                type="text"
-                id="imagem_url"
-                name="imagem_url"
-                value={formData.imagem_url}
-                onChange={handleInputChange}
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="md:w-60 w-full">
+                  <div className="aspect-video border border-dashed border-gray-300 rounded-md flex items-center justify-center overflow-hidden bg-gray-50">
+                    {previewImageUrl ? (
+                      <img
+                        src={previewImageUrl}
+                        alt="Pré-visualização da notícia"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center text-gray-400 text-sm p-4 text-center">
+                        <ImageOff className="w-6 h-6 mb-2" />
+                        <span>Nenhuma imagem selecionada</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex-1 space-y-3">
+                  <p className="text-sm text-gray-500">
+                    Faça upload de uma imagem ou informe uma URL pública. Formatos suportados: JPG, PNG ou WebP.
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <label
+                      className={`inline-flex items-center px-4 py-2 border rounded-md cursor-pointer text-sm font-medium ${
+                        uploadingImage ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-50'
+                      }`}
+                    >
+                      <UploadCloud className="w-4 h-4 mr-2" />
+                      {uploadingImage ? 'Enviando...' : 'Carregar imagem'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleImageUpload}
+                        disabled={uploadingImage}
+                      />
+                    </label>
+                    {formData.imagem_url && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveImage}
+                        className="px-4 py-2 border rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50"
+                      >
+                        Remover imagem
+                      </button>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="imagem_url" className="block text-sm font-medium text-gray-700 mb-1">
+                      URL da Imagem
+                    </label>
+                    <input
+                      type="text"
+                      id="imagem_url"
+                      name="imagem_url"
+                      placeholder="https://exemplo.com/imagem.jpg"
+                      value={formData.imagem_url}
+                      onChange={handleInputChange}
+                      className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div>

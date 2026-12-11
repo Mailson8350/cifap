@@ -3,26 +3,51 @@ import { Editor } from '@tinymce/tinymce-react';
 import { TINYMCE_API_KEY } from '../config/tinymce';
 
 interface RichTextEditorProps {
+  value?: string;
   initialValue?: string;
   onChange?: (content: string) => void;
   height?: number;
+  className?: string;
 }
 
 // Editor visual para conteúdo rico
-const RichTextEditor: React.FC<RichTextEditorProps> = ({ initialValue = '', onChange, height = 500 }) => {
+const RichTextEditor: React.FC<RichTextEditorProps> = ({
+  value,
+  initialValue = '',
+  onChange,
+  height = 500,
+  className = '',
+}) => {
   const editorRef = useRef<any>(null);
+  const [currentContent, setCurrentContent] = useState<string>(value ?? initialValue ?? '');
+
+  useEffect(() => {
+    if (typeof value === 'string') {
+      setCurrentContent(value);
+      if (editorRef.current && editorRef.current.getContent() !== value) {
+        editorRef.current.setContent(value);
+      }
+    }
+  }, [value]);
 
   const handleEditorChange = (content: string) => {
+    setCurrentContent(content);
     if (onChange) {
       onChange(content);
     }
   };
 
   return (
-    <div className="rich-text-editor">
+    <div className={`rich-text-editor ${className}`.trim()}>
       <Editor
         apiKey={TINYMCE_API_KEY}
-        onInit={(evt, editor) => editorRef.current = editor}
+        onInit={(evt, editor) => {
+          editorRef.current = editor;
+          if (!value && initialValue) {
+            editor.setContent(initialValue);
+          }
+        }}
+        value={value ?? currentContent}
         initialValue={initialValue}
         init={{
           height,

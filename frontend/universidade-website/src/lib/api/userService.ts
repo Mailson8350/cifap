@@ -27,6 +27,16 @@ export interface UserStats {
   lastActivity: string;
 }
 
+export interface UserActivity {
+  id: number;
+  action: string;
+  timestamp: string;
+  ip: string;
+  device: string;
+  location: string;
+  status: 'success' | 'warning' | 'error';
+}
+
 export interface UserProfile extends User {
   bio?: string;
   location?: string;
@@ -81,6 +91,16 @@ export const userService = {
     } catch (error) {
       console.error(`Erro ao buscar estatísticas do usuário ${id}:`, error);
       return null;
+    }
+  },
+
+  async getUserActivity(id: number): Promise<UserActivity[]> {
+    try {
+      const response = await api.get(`/usuarios/${id}/activity`);
+      return response.data;
+    } catch (error) {
+      console.error(`Erro ao buscar atividade do usuário ${id}:`, error);
+      return [];
     }
   },
 

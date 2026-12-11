@@ -25,3 +25,32 @@
   }
 }
 
+/* Mobile First / PWA Optimizations */
+@layer utilities {
+  .touch-manipulation {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  /* Prevent text size adjustment on iOS - only apply if not already set */
+  input[type="text"]:not([class*="text-"]),
+  input[type="email"]:not([class*="text-"]),
+  input[type="tel"]:not([class*="text-"]),
+  input[type="url"]:not([class*="text-"]),
+  textarea:not([class*="text-"]),
+  select:not([class*="text-"]) {
+    font-size: 16px; /* Prevents zoom on iOS */
+  }
+  
+  @media (min-width: 640px) {
+    input[type="text"]:not([class*="text-"]),
+    input[type="email"]:not([class*="text-"]),
+    input[type="tel"]:not([class*="text-"]),
+    input[type="url"]:not([class*="text-"]),
+    textarea:not([class*="text-"]),
+    select:not([class*="text-"]) {
+      font-size: 14px;
+    }
+  }
+}
+

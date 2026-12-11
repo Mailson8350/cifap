@@ -17,6 +17,20 @@ if (storedInst) {
     } catch {}
 }
 
+// Interceptor para remover Content-Type quando for FormData
+api.interceptors.request.use(
+    (config) => {
+        // Se o data for FormData, remover Content-Type para deixar o navegador definir o boundary
+        if (config.data instanceof FormData) {
+            delete config.headers['Content-Type'];
+        }
+        return config;
+    },
+    (error) => {
+        return Promise.reject(error);
+    }
+);
+
 // Interceptor para logging de debug
 api.interceptors.response.use(
     (response) => {
