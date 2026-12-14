@@ -1,5 +1,5 @@
 from flask import request
-from typing import Tuple
+from typing import Optional, Tuple
 from src.models.usuario import Usuario
 
 
