@@ -1,11 +1,11 @@
-from typing import Tuple
+from typing import Optional, Tuple
 from src.models.institution import Institution
 from src.models.institution_settings import InstitutionSettings
 from src.models.usuario import Usuario
 from flask import request
 
 
-def _infer_institution_id() -> int | None:
+def _infer_institution_id() -> Optional[int]:
     # Tentativa de inferência simples sem JWT: usa o primeiro superadmin ou admin
     user = Usuario.query.filter_by(cargo='superadmin').first() or Usuario.query.filter_by(cargo='administrador').first()
     if user and getattr(user, 'institution_id', None):
@@ -15,7 +15,7 @@ def _infer_institution_id() -> int | None:
     return inst.id if inst else None
 
 
-def ensure_institution_active_and_feature(institution_id: int | None, feature_flag: str) -> Tuple[bool, str | None]:
+def ensure_institution_active_and_feature(institution_id: Optional[int], feature_flag: str) -> Tuple[bool, Optional[str]]:
     if not institution_id:
         # Tentar ler do header
         try:

@@ -3,7 +3,7 @@ from typing import Tuple
 from src.models.usuario import Usuario
 
 
-def is_superadmin_request() -> Tuple[bool, str | None]:
+def is_superadmin_request() -> Tuple[bool, Optional[str]]:
     try:
         email = request.headers.get('X-User-Email')
         if not email:
