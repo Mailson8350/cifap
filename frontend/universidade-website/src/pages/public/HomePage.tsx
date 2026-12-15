@@ -1,5 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { courseService, Course as BackendCourse } from '../../lib/api/courseService';
 import { newsService, News as BackendNews } from '../../lib/api/newsService';
 import { eventService, Event as BackendEvent } from '../../lib/api/eventService';
@@ -16,13 +16,26 @@ import {
   LockKeyhole,
   Megaphone,
   MapPin,
-  Users,
-  User
+  Users
 } from 'lucide-react';
 import campusImage from '../../assets/ds.jpg';
 
+const stripHtml = (value: string) =>
+  value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const formatEventTime = (start: string, end?: string) => {
+  const startDate = new Date(start);
+  const startTime = startDate.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+  if (!end) return startTime;
+  const endDate = new Date(end);
+  return `${startTime} - ${endDate.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}`;
+};
+
 const HomePage = () => {
-  const navigate = useNavigate();
   const [featuredCourses, setFeaturedCourses] = useState<BackendCourse[]>([]);
   const [latestNews, setLatestNews] = useState<BackendNews[]>([]);
   const [upcomingEvents, setUpcomingEvents] = useState<BackendEvent[]>([]);
@@ -35,13 +48,25 @@ const HomePage = () => {
         setLoading(true);
         const [coursesData, newsData, eventsData, infoData] = await Promise.all([
           courseService.getAllCourses(),
-          newsService.getAllNews(),
-          eventService.getAllEvents(),
+          newsService.getPublishedNews(),
+          eventService.getUpcomingEvents(),
           institutionalInfoService.getPublicInstitutionalInfo()
         ]);
         setFeaturedCourses(coursesData.slice(0, 4));
-        setLatestNews(newsData);
-        setUpcomingEvents(eventsData);
+        setLatestNews(
+          newsData
+            .filter((item) => item.status === 'publicado')
+            .sort((a, b) => {
+              const dateA = a.data_publicacao ? new Date(a.data_publicacao).getTime() : 0;
+              const dateB = b.data_publicacao ? new Date(b.data_publicacao).getTime() : 0;
+              return dateB - dateA;
+            })
+        );
+        setUpcomingEvents(
+          eventsData
+            .filter((item) => item.status !== 'cancelado' && item.status !== 'concluido')
+            .sort((a, b) => new Date(a.data_inicio).getTime() - new Date(b.data_inicio).getTime())
+        );
         setInstitutionalInfo(infoData);
       } catch (error) {
         console.error('Erro ao carregar dados da página inicial:', error);
@@ -51,11 +76,6 @@ const HomePage = () => {
     };
     fetchData();
   }, []);
-
-  const handlePortalLogin = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    navigate('/admin/login');
-  };
 
   const quickLinks = [
     { icon: BookOpen, label: 'Cursos', sublabel: 'e Formação', to: '/cursos', color: '#0a7e43' },
@@ -67,12 +87,12 @@ const HomePage = () => {
   ];
 
   const nextEvent = upcomingEvents[0];
-  const eventDate = nextEvent ? new Date(nextEvent.data_inicio) : new Date('2027-01-12');
+  const eventDate = nextEvent ? new Date(nextEvent.data_inicio) : null;
 
   return (
     <div className="min-h-screen bg-[#f5f7f6]">
       <section
-        className="relative h-[430px] sm:h-[370px] lg:h-[330px] overflow-hidden bg-cover bg-center"
+        className="relative w-full h-[430px] sm:h-[370px] lg:h-[330px] overflow-hidden bg-cover bg-center"
         style={{ backgroundImage: `url(${campusImage})` }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-[#143d32]/95 via-[#174b3d]/35 to-transparent" />
@@ -110,7 +130,7 @@ const HomePage = () => {
       </section>
 
       <section className="bg-white border-b border-gray-100">
-        <div className="max-w-[1120px] mx-auto px-4 py-5">
+        <div className="w-full max-w-[1120px] mx-auto px-3 sm:px-4 py-5">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {quickLinks.map((item) => (
               <Link
@@ -131,7 +151,7 @@ const HomePage = () => {
       </section>
 
       <section className="bg-white pb-2">
-        <div className="max-w-[1120px] mx-auto px-4 grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr] gap-3">
+        <div className="w-full max-w-[1120px] mx-auto px-3 sm:px-4 grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr] gap-3">
           <div className="border border-gray-200 rounded-t-md overflow-hidden">
             <div className="h-[40px] px-4 flex items-center justify-between bg-[#17674d] text-white">
               <div className="flex items-center gap-2 font-bold text-[14px]"><Megaphone className="w-5 h-5" /> Notícias Recentes</div>
@@ -140,7 +160,7 @@ const HomePage = () => {
             <div className="min-h-[128px] p-4 flex gap-4">
               {loading ? (
                 <div className="w-full animate-pulse bg-gray-100 rounded" />
-              ) : (
+              ) : latestNews.length > 0 ? (
                 <>
                   <div className="hidden sm:block w-[180px] h-[96px] bg-gray-100 rounded overflow-hidden shrink-0">
                     {latestNews[0]?.imagem_url ? (
@@ -152,18 +172,24 @@ const HomePage = () => {
                   <div className="min-w-0">
                     <div className="text-[11px] text-gray-600 mb-2 flex items-center gap-1">
                       <CalendarDays className="w-3 h-3" />
-                      {latestNews[0]?.data_publicacao
+                      {latestNews[0].data_publicacao
                         ? new Date(latestNews[0].data_publicacao).toLocaleDateString('pt-PT')
-                        : '15 Dez 2026'}
+                        : 'Data não disponível'}
                     </div>
-                    <h3 className="text-[#17674d] font-bold text-[14px] leading-[18px] mb-2">
-                      {latestNews[0]?.titulo || 'Início do Novo Ano Lectivo 2026/2027'}
-                    </h3>
-                    <p className="text-[12px] leading-[17px] text-gray-700 line-clamp-3">
-                      {latestNews[0]?.conteudo || 'O CIFAP Bissau dá boas-vindas aos nossos alunos e familiares por um novo ano de formação e aprendizagem.'}
-                    </p>
+                    <Link to={`/noticias/${latestNews[0].id}`} className="block">
+                      <h3 className="text-[#17674d] font-bold text-[14px] leading-[18px] mb-2 hover:underline">
+                        {latestNews[0].titulo}
+                      </h3>
+                      <p className="text-[12px] leading-[17px] text-gray-700 line-clamp-3">
+                        {stripHtml(latestNews[0].conteudo)}
+                      </p>
+                    </Link>
                   </div>
                 </>
+              ) : (
+                <div className="w-full flex items-center justify-center text-center text-[12px] text-gray-500">
+                  Nenhuma notícia publicada no momento.
+                </div>
               )}
             </div>
           </div>
@@ -174,42 +200,54 @@ const HomePage = () => {
               <Link to="/eventos" className="text-[11px] font-semibold flex items-center gap-1">Ver Todas <ArrowRight className="w-4 h-4" /></Link>
             </div>
             <div className="min-h-[128px] p-4 flex items-start gap-3">
-              <div className="w-[64px] h-[70px] rounded-md border border-gray-200 overflow-hidden text-center shrink-0">
-                <div className="h-[22px] bg-[#17945d] text-white text-[13px] font-bold uppercase">
-                  {eventDate.toLocaleDateString('pt-PT', { month: 'short' }).replace('.', '')}
+              {eventDate && nextEvent ? (
+                <>
+                  <div className="w-[64px] h-[70px] rounded-md border border-gray-200 overflow-hidden text-center shrink-0">
+                    <div className="h-[22px] bg-[#17945d] text-white text-[13px] font-bold uppercase">
+                      {eventDate.toLocaleDateString('pt-PT', { month: 'short' }).replace('.', '')}
+                    </div>
+                    <div className="h-[48px] flex flex-col items-center justify-center">
+                      <strong className="text-[28px] leading-[26px] text-gray-800">{eventDate.getDate()}</strong>
+                      <span className="text-[12px] text-gray-500">{eventDate.getFullYear()}</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0 pt-1">
+                    <Link to={`/eventos/${nextEvent.id}`} className="block">
+                      <h3 className="text-[14px] font-bold text-[#17674d] leading-[18px] mb-2 hover:underline">
+                        {nextEvent.titulo}
+                      </h3>
+                    </Link>
+                    <p className="text-[12px] flex items-center gap-1 mb-1">
+                      <LockKeyhole className="w-3 h-3" />
+                      {formatEventTime(nextEvent.data_inicio, nextEvent.data_fim)}
+                    </p>
+                    {nextEvent.local && (
+                      <p className="text-[12px] flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> {nextEvent.local}
+                      </p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="w-full flex items-center justify-center text-center text-[12px] text-gray-500">
+                  Nenhum evento próximo no momento.
                 </div>
-                <div className="h-[48px] flex flex-col items-center justify-center">
-                  <strong className="text-[28px] leading-[26px] text-gray-800">{eventDate.getDate()}</strong>
-                  <span className="text-[12px] text-gray-500">{eventDate.getFullYear()}</span>
-                </div>
-              </div>
-              <div className="min-w-0 pt-1">
-                <h3 className="text-[14px] font-bold text-[#17674d] leading-[18px] mb-2">
-                  {nextEvent?.titulo || 'Início das Aulas'}
-                </h3>
-                <p className="text-[12px] flex items-center gap-1 mb-1"><LockKeyhole className="w-3 h-3" /> 08:00 - 17:00</p>
-                <p className="text-[12px] flex items-center gap-1"><MapPin className="w-3 h-3" /> {nextEvent?.local || 'Sede do CIFAP'}</p>
-              </div>
+              )}
             </div>
           </div>
 
-          <div className="border border-gray-200 rounded-t-md overflow-hidden">
-            <div className="h-[40px] px-4 flex items-center gap-2 bg-[#17674d] text-white font-bold text-[14px]">
-              <LockKeyhole className="w-5 h-5" /> Acesso ao Portal
-            </div>
-            <form onSubmit={handlePortalLogin} className="min-h-[128px] px-4 py-3">
-              <label className="h-[32px] mb-2 border border-gray-300 rounded px-3 flex items-center gap-2">
-                <User className="w-4 h-4 text-gray-500" />
-                <input name="username" className="w-full outline-none text-[12px]" placeholder="Utilizador" />
-              </label>
-              <label className="h-[32px] mb-2 border border-gray-300 rounded px-3 flex items-center gap-2">
-                <LockKeyhole className="w-4 h-4 text-gray-500" />
-                <input name="password" type="password" className="w-full outline-none text-[12px]" placeholder="Palavra-passe" />
-              </label>
-              <button type="submit" className="h-[32px] w-full rounded bg-[#17674d] text-white font-bold text-[12px] flex items-center justify-center gap-2">
-                <LockKeyhole className="w-4 h-4" /> Entrar
-              </button>
-            </form>
+          <div className="rounded-md border border-gray-200 bg-gray-50/70 overflow-hidden self-start">
+            <Link
+              to="/admin/login"
+              className="h-[72px] px-4 flex items-center gap-3 text-gray-600 hover:bg-gray-100 hover:text-[#17674d] transition-colors"
+            >
+              <LockKeyhole className="w-5 h-5 shrink-0" />
+              <div>
+                <strong className="block text-[12px] font-bold">Acesso Administrativo</strong>
+                <span className="text-[10px] text-gray-500">Área reservada a gestores</span>
+              </div>
+              <ArrowRight className="w-4 h-4 ml-auto" />
+            </Link>
           </div>
         </div>
       </section>

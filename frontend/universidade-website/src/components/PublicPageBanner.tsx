@@ -10,7 +10,7 @@ interface PublicPageBannerProps {
 const PublicPageBanner = ({ title, description, compact = false }: PublicPageBannerProps) => {
   return (
     <section
-      className={`relative overflow-hidden text-white ${compact ? 'py-8 sm:py-10' : 'py-10 sm:py-12'}`}
+      className={`relative w-full overflow-hidden text-white ${compact ? 'py-8 sm:py-10' : 'py-10 sm:py-12'}`}
       style={{ backgroundImage: `linear-gradient(90deg, rgba(23,103,77,.96) 0%, rgba(23,103,77,.78) 52%, rgba(23,103,77,.42) 100%), url(${campusImage})`, backgroundSize: 'cover', backgroundPosition: 'center 42%' }}
     >
       <div className="absolute inset-x-0 bottom-0 h-3 bg-[#f4cf16]" style={{ clipPath: 'polygon(0 55%, 68% 55%, 78% 100%, 100% 100%, 100% 100%, 0 100%)' }} />

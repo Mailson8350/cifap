@@ -335,8 +335,8 @@ const Layout = ({ children }: LayoutProps) => {
         {children}
       </main>
 
-      <footer className="min-h-[54px] py-3 md:py-0 text-white bg-[#17674d]">
-        <div className="max-w-[1120px] h-full mx-auto px-4 flex items-center justify-between text-[11px] gap-3">
+      <footer className="w-full min-h-[54px] py-3 md:py-0 text-white bg-[#17674d]">
+        <div className="max-w-[1120px] w-full h-full mx-auto px-3 sm:px-4 flex items-center justify-between text-[11px] gap-2 sm:gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center bg-[#17674d]">
               <GraduationCap className="w-6 h-6" />
@@ -347,7 +347,7 @@ const Layout = ({ children }: LayoutProps) => {
             </div>
           </div>
           <div className="hidden lg:block text-center font-semibold italic">Juntos por uma educação técnica e profissional de qualidade</div>
-          <div className="flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-3 shrink-0">
             <strong>Siga-nos:</strong>
             <a href="#" className="w-7 h-7 rounded-full bg-white text-[#17674d] flex items-center justify-center"><Facebook className="w-4 h-4" /></a>
             <a href="#" className="w-7 h-7 rounded-full bg-white text-[#17674d] flex items-center justify-center"><Youtube className="w-4 h-4" /></a>
