@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FileText, Download, Search, AlertCircle, CheckCircle, Loader2, User, Calendar, BookOpen } from 'lucide-react';
 import { boletimService, ConsultarBoletimRequest, BoletimResponse } from '../../lib/api/boletimService';
+import PublicPageBanner from '../../components/PublicPageBanner';
 
 const BoletimPage = () => {
   const currentYear = new Date().getFullYear();
@@ -82,21 +83,12 @@ const BoletimPage = () => {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-6 sm:mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 bg-blue-600 rounded-full mb-3 sm:mb-4">
-            <FileText className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2 px-4">
-            Consulta de Boletim
-          </h1>
-          <p className="text-base sm:text-lg text-gray-600 px-4">
-            Digite o Id do aluno, trimestre e ano letivo para consultar e baixar o boletim
-          </p>
-        </div>
-
+    <div className="min-h-screen bg-[#f5f7f6]">
+      <PublicPageBanner
+        title="Consulta de Boletim"
+        description="Digite o Id do aluno, trimestre e ano letivo para consultar e baixar o boletim."
+      />
+      <div className="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
         {/* Formulário */}
         <div className="bg-white rounded-xl shadow-lg p-6 md:p-8 mb-6">
           <form onSubmit={handleConsultar} className="space-y-6">

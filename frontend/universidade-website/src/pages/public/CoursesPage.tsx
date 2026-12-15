@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { courseService, Course } from '../../lib/api/courseService';
 import { BookOpen, Clock, Users, Award, Search, Filter, GraduationCap, Building, Code, Calculator, Paperclip, FileText, Download } from 'lucide-react';
+import PublicPageBanner from '../../components/PublicPageBanner';
 
 const CoursesPage = () => {
   const { id } = useParams();
@@ -80,16 +81,10 @@ const CoursesListPage = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative text-white py-12 sm:py-16" style={{ backgroundImage: 'linear-gradient(to right, var(--brand-primary, #1e3a8a), var(--brand-secondary, #7c3aed))' }}>
-        <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}></div>
-        <div className="relative container mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-3 sm:mb-4">Nossos Cursos</h1>
-          <p className="text-base sm:text-lg lg:text-xl max-w-3xl mx-auto">
-            Descubra a formação técnica que vai transformar o seu futuro. 
-            Oferecemos cursos de qualidade com foco na prática e no mercado de trabalho.
-          </p>
-        </div>
-      </section>
+      <PublicPageBanner
+        title="Nossos Cursos"
+        description="Descubra a formação técnica que vai transformar o seu futuro. Oferecemos cursos de qualidade com foco na prática e no mercado de trabalho."
+      />
 
       {/* Estatísticas */}
       <section className="py-8 sm:py-12 bg-gray-50">

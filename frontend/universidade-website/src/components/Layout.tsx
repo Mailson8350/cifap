@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X, ChevronDown, MapPin, Mail, Phone, Facebook, Youtube, MessageCircle, GraduationCap, Info, Newspaper, CalendarDays, Image, LockKeyhole, BookOpen, Megaphone, FileText, Users } from 'lucide-react';
 import { courseService } from '../lib/api/courseService';
 import { institutionalInfoService } from '../lib/api/institutionalInfoService';
 import { themeService } from '../lib/api/themeService';
@@ -120,43 +120,64 @@ const Layout = ({ children }: LayoutProps) => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="text-white shadow-lg sticky top-0 z-50" style={{ backgroundColor: 'var(--brand-primary, #1e3a8a)' }}>
-        {/* Main Navigation */}
-        <nav className="container mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
-          <div className="flex justify-between items-center gap-4">
+      <div className="hidden md:block h-[34px] text-white text-[12px]" style={{ backgroundColor: '#17674d' }}>
+        <div className="max-w-[1120px] h-full mx-auto px-4 flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <span className="flex items-center gap-2"><MapPin className="w-4 h-4" /> Bissau - Guiné-Bissau</span>
+            <span className="flex items-center gap-2"><Mail className="w-4 h-4" /> {institutionalInfo?.contact?.email || 'info@cifap-bissau.gb'}</span>
+            <span className="flex items-center gap-2"><Phone className="w-4 h-4" /> {institutionalInfo?.contact?.phone || '+245 95 123 456'}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <a href="#" aria-label="Facebook" className="w-6 h-6 rounded-full bg-white text-[#17674d] flex items-center justify-center"><Facebook className="w-4 h-4" /></a>
+            <a href="#" aria-label="YouTube" className="w-6 h-6 rounded-full bg-white text-[#17674d] flex items-center justify-center"><Youtube className="w-4 h-4" /></a>
+            <a href="#" aria-label="WhatsApp" className="w-6 h-6 rounded-full bg-white text-[#17674d] flex items-center justify-center"><MessageCircle className="w-4 h-4" /></a>
+          </div>
+        </div>
+      </div>
+
+      <header className="bg-white text-[#1f2a37] shadow-md sticky top-0 md:top-auto z-50">
+        <nav className="relative max-w-[1120px] mx-auto px-4 h-[76px] sm:h-[88px] lg:h-[98px] flex items-center">
+          <div className="w-full flex justify-between items-center gap-4">
             {/* Logo */}
-            <Link to="/" className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+            <Link to="/" className="flex items-center gap-3 flex-shrink-0">
+              <div className="w-[58px] h-[58px] sm:w-[68px] sm:h-[68px] lg:w-[78px] lg:h-[78px] rounded-full border-4 border-[#d52b36] bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
                 {resolveLogoUrl(theme?.logo) ? (
                   <img src={resolveLogoUrl(theme?.logo) ?? ''} alt="Logo" className="max-w-full max-h-full object-contain" />
                 ) : (
-                  <span className="font-bold text-lg sm:text-xl" style={{ color: 'var(--text-primary, #111827)' }}>
-                    {institutionalInfo?.institution_acronym || 'SOS'}
-                  </span>
+                  <div className="text-center leading-none">
+                    <GraduationCap className="w-8 h-8 mx-auto text-[#17674d] mb-1" />
+                    <span className="block text-[15px] font-black text-[#17674d]">{institutionalInfo?.institution_acronym || 'CIFAP'}</span>
+                  </div>
                 )}
               </div>
-              <div className="min-w-0 hidden sm:block">
-                <h1 className="text-base sm:text-lg lg:text-xl font-bold truncate">
-                  {institutionalInfo?.institution_name || 'Liceu Politécnico SOS'}
+              <div className="min-w-0 hidden sm:block border-r border-gray-300 pr-6">
+                <h1 className="text-[27px] leading-7 font-black text-[#17674d]">
+                  {institutionalInfo?.institution_acronym === 'CIFAP' ? 'CIFAP Bissau' : (institutionalInfo?.institution_name || 'CIFAP Bissau')}
                 </h1>
-                <p className="text-xs hidden lg:block" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  {institutionalInfo?.institution_subtitle || 'Sistema de Orientação e Suporte'}
+                <p className="text-[12px] leading-[14px] font-bold mt-1 max-w-[250px]">
+                  {institutionalInfo?.institution_subtitle || 'Centro de Instrução e Formação Artesanal e Profissional'}
                 </p>
               </div>
             </Link>
 
             {/* Desktop Menu */}
-            <div className="hidden lg:flex items-center space-x-4 xl:space-x-6 flex-1 justify-end">
-              <Link to="/" className="transition-colors font-medium whitespace-nowrap hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
-                Início
+            <div className="hidden lg:flex items-center gap-1 flex-1 justify-end text-[13px] font-semibold">
+              <Link to="/" className="h-[42px] px-3 flex items-center gap-2 rounded-md bg-[#17674d] text-white">
+                <Info className="w-4 h-4" /> Início
               </Link>
-              <Link to="/sobre" className="transition-colors font-medium whitespace-nowrap hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
+              <Link to="/sobre" className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                <GraduationCap className="w-4 h-4" />
                 Sobre Nós
+                <ChevronDown className="w-3 h-3" />
+              </Link>
+              <Link to="/admissoes" className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                <FileText className="w-4 h-4" /> Admissões
               </Link>
               
               {/* Cursos Dropdown */}
               <div className="relative group">
-                <button className="flex items-center space-x-1 transition-colors font-medium whitespace-nowrap hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
+                <button className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                  <BookOpen className="w-4 h-4" />
                   <span>Cursos</span>
                   <ChevronDown className="w-4 h-4" />
                 </button>
@@ -260,26 +281,23 @@ const Layout = ({ children }: LayoutProps) => {
                 </div>
               </div>
 
-              <Link to="/admissoes" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                Admissões
+              <Link to="/noticias" className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                <Newspaper className="w-4 h-4" /> Notícias
               </Link>
-              <Link to="/noticias" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                Notícias
+              <Link to="/eventos" className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                <CalendarDays className="w-4 h-4" /> Eventos
               </Link>
-              <Link to="/eventos" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                Eventos
+              <Link to="/galeria" className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                <Image className="w-4 h-4" /> Galeria
               </Link>
-              <Link to="/galeria" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                Galeria
+              <Link to="/testemunhos" className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                <Users className="w-4 h-4" /> Testemunhos
               </Link>
-              <Link to="/testemunhos" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                Testemunhos
+              <Link to="/boletim" className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                <LockKeyhole className="w-4 h-4" /> Boletim
               </Link>
-              <Link to="/boletim" className="transition-colors font-medium whitespace-nowrap hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
-                Boletim
-              </Link>
-              <Link to="/contacto" className="transition-colors font-medium whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                Contactos
+              <Link to="/contacto" className="h-[42px] px-2 flex items-center gap-1 transition-colors whitespace-nowrap hover:text-[#17674d]">
+                <Mail className="w-4 h-4" /> Contactos
               </Link>
             </div>
 
@@ -295,7 +313,7 @@ const Layout = ({ children }: LayoutProps) => {
 
           {/* Mobile Menu */}
           {isMenuOpen && (
-            <div className="lg:hidden mt-4 pb-4 border-t animate-in slide-in-from-top-2" style={{ borderColor: 'rgba(255,255,255,0.2)' }}>
+            <div className="lg:hidden mt-3 pb-4 border-t border-gray-200 bg-white animate-in slide-in-from-top-2 absolute left-0 right-0 top-full shadow-lg px-4">
               <div className="flex flex-col space-y-3 pt-4">
                 <Link to="/" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Início</Link>
                 <Link to="/sobre" className="hover:text-blue-200 transition-colors py-2 px-2 rounded hover:bg-white/10" onClick={() => setIsMenuOpen(false)}>Sobre Nós</Link>
@@ -317,105 +335,25 @@ const Layout = ({ children }: LayoutProps) => {
         {children}
       </main>
 
-      <footer className="text-white" style={{ backgroundColor: 'var(--brand-secondary, #7c3aed)' }}>
-        {/* Main Footer */}
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            {/* Institucional */}
-            <div>
-              <h3 className="text-lg font-semibold mb-4" style={{ color: 'color-mix(in srgb, var(--brand-secondary) 75%, white)' }}>Institucional</h3>
-              <ul className="space-y-2">
-                <li><Link to="/sobre" className="hover:text-blue-200 transition-colors">Sobre Nós</Link></li>
-                <li><Link to="/sobre#missao" className="hover:text-blue-200 transition-colors">Missão e Visão</Link></li>
-                <li><Link to="/sobre#valores" className="hover:text-blue-200 transition-colors">Valores</Link></li>
-                <li><Link to="/sobre#estrutura" className="hover:text-blue-200 transition-colors">Estrutura</Link></li>
-                <li><Link to="/galeria" className="hover:text-blue-200 transition-colors">Galeria</Link></li>
-              </ul>
+      <footer className="min-h-[54px] py-3 md:py-0 text-white bg-[#17674d]">
+        <div className="max-w-[1120px] h-full mx-auto px-4 flex items-center justify-between text-[11px] gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center bg-[#17674d]">
+              <GraduationCap className="w-6 h-6" />
             </div>
-
-            {/* Académico */}
             <div>
-              <h3 className="text-lg font-semibold mb-4" style={{ color: 'color-mix(in srgb, var(--brand-secondary) 75%, white)' }}>Académico</h3>
-              <ul className="space-y-2">
-                <li><Link to="/cursos" className="hover:text-blue-200 transition-colors">Cursos</Link></li>
-                <li><Link to="/admissoes" className="hover:text-blue-200 transition-colors">Admissões</Link></li>
-              </ul>
-            </div>
-
-            {/* Comunicação */}
-            <div>
-              <h3 className="text-lg font-semibold mb-4" style={{ color: 'color-mix(in srgb, var(--brand-secondary) 75%, white)' }}>Comunicação</h3>
-              <ul className="space-y-2">
-                <li><Link to="/noticias" className="hover:text-blue-200 transition-colors">Notícias</Link></li>
-                <li><Link to="/eventos" className="hover:text-blue-200 transition-colors">Eventos</Link></li>
-                <li><Link to="/testemunhos" className="hover:text-blue-200 transition-colors">Testemunhos</Link></li>
-                <li><Link to="/boletim" className="hover:text-blue-200 transition-colors">Boletim</Link></li>
-                <li><Link to="/contacto" className="hover:text-blue-200 transition-colors">Contactos</Link></li>
-              </ul>
-            </div>
-
-            {/* Contactos */}
-            <div>
-              <h3 className="text-lg font-semibold mb-4 text-blue-300">Contactos</h3>
-              <div className="space-y-2">
-                <p className="flex items-center">
-                  <span className="mr-2">📍</span>
-                  {institutionalInfo?.contact?.address || 'Rua Principal, Bairro Central'}<br />
-                  {institutionalInfo?.contact?.city || 'Bissau'}, {institutionalInfo?.contact?.country || 'Guiné-Bissau'}
-                </p>
-                <p className="flex items-center">
-                  <span className="mr-2">📧</span>
-                  {institutionalInfo?.contact?.email || 'info@instituto.edu.gw'}
-                </p>
-                <p className="flex items-center">
-                  <span className="mr-2">📞</span>
-                  {institutionalInfo?.contact?.phone || '+245 123 456 789'}
-                </p>
-                <p className="flex items-center">
-                  <span className="mr-2">🕒</span>
-                  {institutionalInfo?.contact?.working_hours || 'Seg-Sex: 8h-17h'}
-                </p>
-              </div>
-              
-              {/* Social Media */}
-              <div className="mt-4">
-                <h4 className="font-semibold mb-2">Redes Sociais</h4>
-                <div className="flex space-x-3">
-                  <a href="#" className="w-8 h-8 rounded-full flex items-center justify-center transition-colors bg-[var(--brand-secondary)] hover:bg-[color-mix(in_srgb,var(--brand-secondary)_85%,white)]">
-                    <span className="text-xs">f</span>
-                  </a>
-                  <a href="#" className="w-8 h-8 bg-pink-600 rounded-full flex items-center justify-center hover:bg-pink-500 transition-colors">
-                    <span className="text-xs">📷</span>
-                  </a>
-                  <a href="#" className="w-8 h-8 bg-blue-400 rounded-full flex items-center justify-center hover:bg-blue-300 transition-colors">
-                    <span className="text-xs">in</span>
-                  </a>
-                </div>
-              </div>
+              <strong className="block text-[13px]">CIFAP Bissau</strong>
+              <span>Centro de Instrução e Formação</span>
             </div>
           </div>
-        </div>
-
-        {/* Bottom Footer */}
-        <div className="bg-gray-950 py-4">
-          <div className="container mx-auto px-4">
-            <div className="flex flex-col md:flex-row justify-between items-center">
-              <p className="text-sm text-gray-400">
-                &copy; {new Date().getFullYear()} {institutionalInfo?.institution_name || 'Liceu Politécnico SOS'}. Todos os direitos reservados.
-              </p>
-              <div className="flex space-x-4 mt-2 md:mt-0">
-                <Link to="/privacidade" className="text-sm text-gray-400 transition-colors hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
-                  Política de Privacidade
-                </Link>
-                <Link to="/termos" className="text-sm text-gray-400 transition-colors hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
-                  Termos de Uso
-                </Link>
-                <Link to="/acessibilidade" className="text-sm text-gray-400 transition-colors hover:text-[color-mix(in_srgb,var(--brand-primary)_85%,white)]">
-                  Acessibilidade
-                </Link>
-              </div>
-            </div>
+          <div className="hidden lg:block text-center font-semibold italic">Juntos por uma educação técnica e profissional de qualidade</div>
+          <div className="flex items-center gap-3">
+            <strong>Siga-nos:</strong>
+            <a href="#" className="w-7 h-7 rounded-full bg-white text-[#17674d] flex items-center justify-center"><Facebook className="w-4 h-4" /></a>
+            <a href="#" className="w-7 h-7 rounded-full bg-white text-[#17674d] flex items-center justify-center"><Youtube className="w-4 h-4" /></a>
+            <a href="#" className="w-7 h-7 rounded-full bg-white text-[#17674d] flex items-center justify-center"><MessageCircle className="w-4 h-4" /></a>
           </div>
+          <span className="hidden lg:block text-[9px]">&copy; 2026 CIFAP Bissau. Todos os direitos reservados.</span>
         </div>
       </footer>
     </div>

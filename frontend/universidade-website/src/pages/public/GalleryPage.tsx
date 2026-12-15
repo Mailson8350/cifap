@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { galleryService, GalleryItem } from '../../lib/api/galleryService';
 import FallbackImage from '../../components/FallbackImage';
 import { resolveMediaUrl } from '../../lib/utils';
+import PublicPageBanner from '../../components/PublicPageBanner';
 
 const GalleryPage = () => {
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
@@ -61,16 +62,10 @@ const GalleryPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <section className="relative text-white py-16" style={{ backgroundImage: 'linear-gradient(to right, var(--brand-primary, #1e3a8a), var(--brand-secondary, #7c3aed))' }}>
-          <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}></div>
-          <div className="relative container mx-auto px-4 text-center z-10">
-            <h1 className="text-4xl font-bold mb-4">Galeria de Fotos</h1>
-            <p className="text-xl max-w-3xl mx-auto">
-              Conheça o nosso dia a dia através das imagens que capturam momentos especiais, 
-              instalações modernas e a formação de qualidade que oferecemos.
-            </p>
-          </div>
-        </section>
+        <PublicPageBanner
+          title="Galeria de Fotos"
+          description="Conheça o nosso dia a dia através das imagens que capturam momentos especiais, instalações modernas e a formação de qualidade que oferecemos."
+        />
         
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderBottomColor: 'var(--brand-secondary, #7c3aed)' }}></div>
@@ -82,16 +77,10 @@ const GalleryPage = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative text-white py-16" style={{ backgroundImage: 'linear-gradient(to right, var(--brand-primary, #1e3a8a), var(--brand-secondary, #7c3aed))' }}>
-        <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}></div>
-        <div className="relative container mx-auto px-4 text-center z-10">
-          <h1 className="text-4xl font-bold mb-4">Galeria de Fotos</h1>
-          <p className="text-xl max-w-3xl mx-auto">
-            Conheça o nosso dia a dia através das imagens que capturam momentos especiais, 
-            instalações modernas e a formação de qualidade que oferecemos.
-          </p>
-        </div>
-      </section>
+      <PublicPageBanner
+        title="Galeria de Fotos"
+        description="Conheça o nosso dia a dia através das imagens que capturam momentos especiais, instalações modernas e a formação de qualidade que oferecemos."
+      />
 
       {/* Filtros */}
       <section className="py-8 bg-gray-50">

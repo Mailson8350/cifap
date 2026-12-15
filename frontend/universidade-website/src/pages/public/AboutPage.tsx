@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { institutionalInfoService } from '../../lib/api/institutionalInfoService';
 import dsImage from '../../assets/ds.jpg';
 import sdfsImage from '../../assets/sdfs.jpg';
+import PublicPageBanner from '../../components/PublicPageBanner';
 
 // Função para obter descrição dos valores
 const getValueDescription = (value: string): string => {
@@ -41,15 +42,10 @@ const AboutPage = () => {
   return (
     <div className="min-h-screen">
       {/* Banner da página */}
-      <section className="relative text-white py-12 sm:py-16" style={{ backgroundColor: 'var(--brand-primary, #1e3a8a)' }}>
-        <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}></div>
-        <div className="relative container mx-auto px-4 sm:px-6 lg:px-8 z-10">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-3 sm:mb-4">Sobre o {institutionalInfo?.institution_name || 'Liceu Politécnico SOS'}</h1>
-          <p className="text-base sm:text-lg lg:text-xl max-w-3xl">
-            Conheça nossa história, missão, visão e os valores que nos guiam na formação técnica de jovens no ensino secundário.
-          </p>
-        </div>
-      </section>
+      <PublicPageBanner
+        title={`Sobre o ${institutionalInfo?.institution_name || 'CIFAP Bissau'}`}
+        description="Conheça nossa história, missão, visão e os valores que nos guiam na formação técnica de jovens no ensino secundário."
+      />
 
       {/* Conteúdo principal */}
       <section className="py-12 sm:py-16">

@@ -4,6 +4,7 @@ import { contactService } from '../../lib/api';
 import { institutionalInfoService } from '../../lib/api/institutionalInfoService';
 import dsImage from '../../assets/ds.jpg';
 import sdfsImage from '../../assets/sdfs.jpg';
+import PublicPageBanner from '../../components/PublicPageBanner';
 
 interface ContactForm {
   name: string;
@@ -120,23 +121,10 @@ const ContactPage = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative text-white py-12 sm:py-16 lg:py-20" style={{ backgroundImage: 'linear-gradient(to right, var(--brand-primary, #1e3a8a), var(--brand-secondary, #7c3aed))' }}>
-        <div className="absolute inset-0">
-          <img 
-            src={dsImage} 
-            alt={`Campus do ${institutionalInfo?.institution_name || 'Liceu Politécnico SOS'}`}
-            className="w-full h-full object-cover opacity-20"
-          />
-          <div className="absolute inset-0" style={{ backgroundImage: 'linear-gradient(to right, color-mix(in srgb, var(--brand-primary) 80%, transparent), color-mix(in srgb, var(--brand-secondary) 80%, transparent))' }}></div>
-        </div>
-        <div className="relative container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6">Contacte-nos</h1>
-          <p className="text-base sm:text-lg lg:text-xl max-w-3xl mx-auto leading-relaxed px-4">
-            Estamos aqui para ajudar! Entre em contacto connosco para esclarecer dúvidas, 
-            obter informações sobre candidaturas ou agendar uma visita às nossas instalações.
-          </p>
-        </div>
-      </section>
+      <PublicPageBanner
+        title="Contacte-nos"
+        description="Estamos aqui para ajudar! Entre em contacto connosco para esclarecer dúvidas, obter informações sobre candidaturas ou agendar uma visita às nossas instalações."
+      />
 
       {/* Informações de Contacto */}
       <section className="py-12 sm:py-16 bg-gray-50">

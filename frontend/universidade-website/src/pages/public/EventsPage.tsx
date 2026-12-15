@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { eventService, Event as BackendEvent } from '../../lib/api/eventService';
 import FallbackImage from '../../components/FallbackImage';
 import { resolveMediaUrl } from '../../lib/utils';
+import PublicPageBanner from '../../components/PublicPageBanner';
 
 interface Event {
   id: number;
@@ -56,15 +57,10 @@ const EventsListPage = () => {
   return (
     <div className="min-h-screen">
       {/* Banner da página */}
-      <section className="relative text-white py-16" style={{ backgroundColor: 'var(--brand-primary, #1e3a8a)' }}>
-        <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}></div>
-        <div className="relative container mx-auto px-4 z-10">
-          <h1 className="text-4xl font-bold mb-4">Eventos</h1>
-          <p className="text-xl max-w-3xl">
-            Confira os próximos eventos da nossa universidade e participe das atividades acadêmicas e culturais.
-          </p>
-        </div>
-      </section>
+      <PublicPageBanner
+        title="Eventos"
+        description="Confira os próximos eventos da nossa instituição e participe das atividades académicas e culturais."
+      />
 
       {/* Navegação */}
       <section className="py-8 bg-gray-50">

@@ -14,6 +14,7 @@ import {
   Mail,
   Phone
 } from 'lucide-react';
+import PublicPageBanner from '../../components/PublicPageBanner';
 
 const AdmissionsPage = () => {
   const [activeTab, setActiveTab] = useState('inscricoes');
@@ -129,35 +130,10 @@ const AdmissionsPage = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative text-white py-20" style={{ backgroundImage: 'linear-gradient(to right, var(--brand-primary, #1e3a8a), var(--brand-secondary, #7c3aed))' }}>
-        <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}></div>
-        <div className="relative container mx-auto px-4 text-center z-10">
-          <h1 className="text-5xl font-bold mb-6">Admissões 2024/2025</h1>
-          <p className="text-xl mb-8 max-w-3xl mx-auto">
-            Bem-vindo ao processo de admissão do {institutionalInfo?.institution_name || 'nosso instituto'}.
-            Inscrições abertas para os cursos técnicos do Liceu Politécnico SOS. 
-            Transforme seu futuro com uma formação técnica de qualidade.
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <Link 
-              to="/candidatura" 
-              className="px-8 py-4 font-bold rounded-lg transition duration-300 flex items-center gap-2"
-              style={{ backgroundColor: 'var(--brand-accent, #10B981)', color: 'var(--text-primary, #111827)' }}
-            >
-              Candidatar-se Agora
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-            <a 
-              href="#calendario" 
-              className="px-8 py-4 bg-transparent border-2 text-white font-semibold rounded-lg transition duration-300"
-              style={{ borderColor: 'color-mix(in srgb, white 80%, transparent)' }}
-            >
-              Ver Calendário
-            </a>
-          </div>
-        </div>
-      </section>
+      <PublicPageBanner
+        title="Admissões"
+        description="Bem-vindo ao processo de admissão do CIFAP Bissau. Transforme o seu futuro com uma formação técnica de qualidade."
+      />
 
       {/* Tabs Navigation */}
       <section className="bg-white py-8 border-b">

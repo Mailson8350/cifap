@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { newsService, News as BackendNews } from '../../lib/api/newsService';
 import FallbackImage from '../../components/FallbackImage';
 import { resolveMediaUrl } from '../../lib/utils';
+import PublicPageBanner from '../../components/PublicPageBanner';
 
 interface News {
   id: number;
@@ -60,15 +61,10 @@ const NewsListPage = () => {
   return (
     <div className="min-h-screen">
       {/* Banner da página */}
-      <section className="relative text-white py-16" style={{ backgroundColor: 'var(--brand-primary, #1e3a8a)' }}>
-        <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}></div>
-        <div className="relative container mx-auto px-4 z-10">
-          <h1 className="text-4xl font-bold mb-4">Notícias</h1>
-          <p className="text-xl max-w-3xl">
-            Fique por dentro das últimas novidades e acontecimentos da nossa universidade.
-          </p>
-        </div>
-      </section>
+      <PublicPageBanner
+        title="Notícias"
+        description="Fique por dentro das últimas novidades e acontecimentos da nossa instituição."
+      />
 
       {/* Filtros */}
       <section className="py-8 bg-gray-50">
